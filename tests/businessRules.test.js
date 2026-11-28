@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { applySyncAction } from '../src/shared/syncReducer.js';
 import {
   validateFleetRouteAssignment,
@@ -251,6 +252,28 @@ describe('Alpha Airline Business Rules & Core Validation Tests', () => {
     assert.strictEqual(staleForce.mutated, false);
     assert.strictEqual(staleForce.state.flights.length, 1);
     assert.strictEqual(staleForce.state.aircrafts.length, 2);
+  });
+
+  test('Rule 10: Baslangic tarifesi 5-10 Aralik arasinda 12 ucus (ALA <-> 6 destinasyon) olmali', () => {
+    const storeRaw = fs.readFileSync(new URL('../server/data/store.json', import.meta.url), 'utf8');
+    const store = JSON.parse(storeRaw);
+
+    assert.strictEqual(store.schemaVersion, 6);
+    assert.strictEqual(store.flights.length, 12);
+
+    const outFromAla = store.flights.filter((f) => f.originAirport?.iataCode === 'ALA');
+    const backToAla = store.flights.filter((f) => f.destinationAirport?.iataCode === 'ALA');
+    assert.strictEqual(outFromAla.length, 6);
+    assert.strictEqual(backToAla.length, 6);
+
+    const expectedDests = ['CDG', 'DXB', 'HND', 'JED', 'SAW', 'STN'];
+    assert.deepStrictEqual(outFromAla.map((f) => f.destinationAirport.iataCode).sort(), expectedDests);
+    assert.deepStrictEqual(backToAla.map((f) => f.originAirport.iataCode).sort(), expectedDests);
+
+    for (const f of store.flights) {
+      const day = f.departureTime.split('T')[0];
+      assert.ok(day >= '2026-12-05' && day <= '2026-12-10', `Unexpected flight date: ${day}`);
+    }
   });
 
 });

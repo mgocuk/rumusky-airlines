@@ -139,6 +139,8 @@ interface AppContextType {
   ) => void;
   updateFlightStatus: (flightId: string, status: OperationalStatus) => void;
   cancelFlight: (flightId: string) => void;
+  deleteFlight: (flightId: string) => void;
+  clearAllFlights: () => void;
   cancelBooking: (bookingId: string) => void;
   approveBooking: (bookingId: string) => void;
   approveAllPendingBookings: () => void;
@@ -166,7 +168,7 @@ const STORAGE_KEYS = {
   USER: 'rumusky_user'
 };
 
-const DATA_SCHEMA_VERSION = 'alpha-v5-persistent-cms';
+const DATA_SCHEMA_VERSION = 'alpha-v6-dec5-10-12flights';
 const SCHEMA_VERSION_KEY = 'alpha_schema_version';
 
 function safeSetLocalStorage(key: string, value: string) {
@@ -251,7 +253,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (saved) {
       try {
         const parsed: Flight[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return syncFlightsWithCurrentTime(parsed);
+        if (Array.isArray(parsed)) return parsed;
       } catch {
         // fallback
       }
@@ -491,13 +493,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ));
 
     const freshFlights = getInitialFlights();
-    const resolvedFlights = Array.isArray(serverState.flights)
-      ? hasLegacyFlights
-        ? freshFlights
-        : syncFlightsWithCurrentTime(serverState.flights)
+    const resolvedFlights = needsSchemaUpgrade
+      ? freshFlights
+      : Array.isArray(serverState.flights)
+      ? serverState.flights
       : freshFlights;
 
-    if (Array.isArray(serverState.flights)) {
+    if (needsSchemaUpgrade || Array.isArray(serverState.flights)) {
       setFlights(resolvedFlights);
     }
     if (Array.isArray(serverState.bookings)) {
@@ -1577,6 +1579,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  const deleteFlight = (flightId: string) => {
+    setFlights((prev) => {
+      const next = prev.filter((f) => f.id !== flightId);
+      realtimeSync.dispatchAction('FLIGHTS_UPDATED', {
+        flights: next,
+        actionDescription: 'Bir uçuş seferi kaldırıldı'
+      });
+      return next;
+    });
+  };
+
+  const clearAllFlights = () => {
+    setFlights([]);
+    realtimeSync.dispatchAction('FLIGHTS_UPDATED', {
+      flights: [],
+      actionDescription: 'Tüm uçuş tarifeleri temizlendi'
+    });
+  };
+
   const cancelBooking = (bookingId: string) => {
     const target = bookings.find((b) => b.id === bookingId);
     let updatedF: Flight | undefined;
@@ -1774,6 +1795,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addFlight,
         updateFlightStatus,
         cancelFlight,
+        deleteFlight,
+        clearAllFlights,
         cancelBooking,
         approveBooking,
         approveAllPendingBookings,

@@ -5,12 +5,22 @@ import { CentralAsianCorner, CentralAsianDivider } from '../common/CentralAsianM
 import { Sparkles } from 'lucide-react';
 
 export const Campaigns: React.FC = () => {
-  const { campaigns, language, t, setSearchQuery } = useApp();
+  const { campaigns, flights, language, t, setSearchQuery } = useApp();
 
   const handleCampaignClick = (cmp: Campaign) => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 2);
-    const dateStr = tomorrow.toISOString().split('T')[0];
+    const matchingFlight = flights
+      .filter(
+        (f) =>
+          f.bookingStatus === 'open' &&
+          f.operationalStatus !== 'Cancelled' &&
+          f.originAirport.iataCode === cmp.targetOrigin &&
+          f.destinationAirport.iataCode === cmp.targetDestination
+      )
+      .sort((a, b) => a.departureTime.localeCompare(b.departureTime))[0];
+
+    const dateStr = matchingFlight?.departureTime
+      ? matchingFlight.departureTime.split('T')[0]
+      : '2026-12-05';
 
     setSearchQuery({
       tripType: 'one-way',

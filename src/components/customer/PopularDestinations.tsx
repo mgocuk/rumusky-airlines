@@ -5,16 +5,27 @@ import { CentralAsianCorner, CentralAsianDivider } from '../common/CentralAsianM
 import { ArrowUpRight } from 'lucide-react';
 
 export const PopularDestinations: React.FC = () => {
-  const { destinations, language, t, setSearchQuery } = useApp();
+  const { destinations, flights, language, t, setSearchQuery } = useApp();
 
   const handleDestinationClick = (dest: PopularDestination) => {
-    const nextWeek = new Date();
-    nextWeek.setDate(nextWeek.getDate() + 3);
-    const dateStr = nextWeek.toISOString().split('T')[0];
+    const targetOrigin = dest.iataCode === 'ALA' ? 'SAW' : 'ALA';
+    const matchingFlight = flights
+      .filter(
+        (f) =>
+          f.bookingStatus === 'open' &&
+          f.operationalStatus !== 'Cancelled' &&
+          f.originAirport.iataCode === targetOrigin &&
+          f.destinationAirport.iataCode === dest.iataCode
+      )
+      .sort((a, b) => a.departureTime.localeCompare(b.departureTime))[0];
+
+    const dateStr = matchingFlight?.departureTime
+      ? matchingFlight.departureTime.split('T')[0]
+      : '2026-12-05';
 
     setSearchQuery({
       tripType: 'one-way',
-      originIata: dest.iataCode === 'ALA' ? 'SAW' : 'ALA',
+      originIata: targetOrigin,
       destinationIata: dest.iataCode,
       departureDate: dateStr,
       adults: 1,

@@ -258,6 +258,8 @@ export const AdminDashboard: React.FC = () => {
     addFlight,
     updateFlightStatus,
     cancelFlight,
+    deleteFlight,
+    clearAllFlights,
     cancelBooking,
     approveBooking,
     approveAllPendingBookings,
@@ -360,8 +362,8 @@ export const AdminDashboard: React.FC = () => {
   const [newOriginIata, setNewOriginIata] = useState('ALA');
   const [newDestIata, setNewDestIata] = useState('SAW');
   const [newAircraftId, setNewAircraftId] = useState(aircrafts[0]?.id || 'ac-1');
-  const [newDepDate, setNewDepDate] = useState(`${getFutureDateString(1)}T09:00`);
-  const [newArrDate, setNewArrDate] = useState(`${getFutureDateString(1)}T13:30`);
+  const [newDepDate, setNewDepDate] = useState('2026-12-05T10:00');
+  const [newArrDate, setNewArrDate] = useState('2026-12-05T14:00');
   const [newEcoEconomyPrice, setNewEcoEconomyPrice] = useState(2590);
   const [newEconomyPrice, setNewEconomyPrice] = useState(3290);
   const [newPremiumEconomyPrice, setNewPremiumEconomyPrice] = useState(4890);
@@ -3720,7 +3722,23 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {flights.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm('Tüm uçuş tarifeleri kaldırılsın mı?')) {
+                        clearAllFlights();
+                        showToast('Tüm uçuşlar temizlendi.', 'info');
+                      }
+                    }}
+                    className="px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Tüm Uçuşları Temizle</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -3838,15 +3856,24 @@ export const AdminDashboard: React.FC = () => {
                             <option value="Cancelled">Cancelled (İptal)</option>
                           </select>
                         </td>
-                        <td className="p-3.5 text-right">
+                        <td className="p-3.5 text-right whitespace-nowrap space-x-1">
                           <button
                             onClick={() => {
                               cancelFlight(f.id);
                               showToast(`${f.flightNumber} uçuşu iptal edildi.`, 'error');
                             }}
-                            className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            className="px-2.5 py-1 text-xs font-bold text-amber-700 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
                           >
                             İptal Et
+                          </button>
+                          <button
+                            onClick={() => {
+                              deleteFlight(f.id);
+                              showToast(`${f.flightNumber} uçuşu listeden kaldırıldı.`, 'info');
+                            }}
+                            className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          >
+                            Sil
                           </button>
                         </td>
                       </tr>
@@ -4931,9 +4958,21 @@ export const AdminDashboard: React.FC = () => {
                   <input
                     type="datetime-local"
                     required
-                    min={new Date().toISOString().slice(0, 16)}
                     value={newDepDate}
-                    onChange={(e) => setNewDepDate(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewDepDate(val);
+                      if (val && (!newArrDate || newArrDate <= val)) {
+                        const depMs = new Date(val).getTime();
+                        if (!Number.isNaN(depMs)) {
+                          const arrDate = new Date(depMs + 4 * 60 * 60 * 1000);
+                          const pad = (n: number) => String(n).padStart(2, '0');
+                          setNewArrDate(
+                            `${arrDate.getFullYear()}-${pad(arrDate.getMonth() + 1)}-${pad(arrDate.getDate())}T${pad(arrDate.getHours())}:${pad(arrDate.getMinutes())}`
+                          );
+                        }
+                      }
+                    }}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
                   />
                 </div>
@@ -4942,7 +4981,6 @@ export const AdminDashboard: React.FC = () => {
                   <input
                     type="datetime-local"
                     required
-                    min={newDepDate}
                     value={newArrDate}
                     onChange={(e) => setNewArrDate(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"

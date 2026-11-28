@@ -47,26 +47,32 @@ export const FlightResults: React.FC = () => {
     );
   }
 
-  const nowMs = Date.now();
-
   const activeCabin: CabinClass = searchQuery.cabinClass || 'economy';
 
-  // Filter flights: strictly future (never in the past!), matching route, price, and open status
-  let matchingFlights = flights.filter((f) => {
-    const isFuture = new Date(f.departureTime).getTime() > nowMs;
+  const openRouteFlights = flights.filter((f) => {
     const matchesRoute =
       f.originAirport.iataCode === searchQuery.originIata &&
       f.destinationAirport.iataCode === searchQuery.destinationIata;
-
     const matchesPrice = getFlightPriceByCabin(f, activeCabin) <= maxPrice;
-    return isFuture && matchesRoute && matchesPrice && f.bookingStatus === 'open';
+    return matchesRoute && matchesPrice && f.bookingStatus === 'open' && f.operationalStatus !== 'Cancelled';
   });
 
-  // If no exact match (e.g., custom airports selected during demo), show upcoming active future flights
-  const isFallback = matchingFlights.length === 0;
-  if (isFallback) {
+  // 1. Exact route + selected date
+  let matchingFlights = searchQuery.departureDate
+    ? openRouteFlights.filter((f) => f.departureTime?.startsWith(searchQuery.departureDate))
+    : openRouteFlights;
+
+  // 2. Fallback to same route on other dates if selected date has no scheduled flight
+  let isFallback = false;
+  let isOtherDateSameRoute = false;
+  if (matchingFlights.length === 0 && openRouteFlights.length > 0) {
+    matchingFlights = [...openRouteFlights];
+    isOtherDateSameRoute = true;
+  } else if (matchingFlights.length === 0) {
+    // 3. Cross-route fallback only when no flights exist for this route on any date
+    isFallback = true;
     matchingFlights = flights
-      .filter((f) => f.bookingStatus === 'open' && new Date(f.departureTime).getTime() > nowMs)
+      .filter((f) => f.bookingStatus === 'open' && f.operationalStatus !== 'Cancelled')
       .slice(0, 6);
   }
 
@@ -163,6 +169,17 @@ export const FlightResults: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {isOtherDateSameRoute && (
+        <div className="mb-6 p-4 rounded-xl bg-sky-50 border border-sky-200 text-brand-navy text-xs flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-brand-blue flex-shrink-0" />
+          <span>
+            {language === 'tr'
+              ? `${searchQuery.departureDate} tarihinde ${searchQuery.originIata} → ${searchQuery.destinationIata} seferi bulunmuyor; bu güzergâhtaki mevcut tüm sefer tarihleri listeleniyor.`
+              : `No ${searchQuery.originIata} → ${searchQuery.destinationIata} flight on ${searchQuery.departureDate}; showing all scheduled dates for this route.`}
+          </span>
+        </div>
+      )}
 
       {isFallback && (
         <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">

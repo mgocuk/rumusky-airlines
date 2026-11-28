@@ -1,13 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CabinClass, SearchQuery } from '../../types';
-import { getFutureDateString } from '../../data/seedData';
 import { CentralAsianCorner, SamrukCrest } from '../common/CentralAsianMotif';
 import {
   PlaneTakeoff,
   PlaneLanding,
   ArrowLeftRight,
-  Calendar as CalendarIcon,
   Users,
   Search,
   Check,
@@ -16,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export const FlightSearchCard: React.FC = () => {
-  const { airports, language, t, setSearchQuery, siteContent } = useApp();
+  const { airports, flights, language, t, setSearchQuery, siteContent } = useApp();
 
   const [isInteracting, setIsInteracting] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -24,8 +22,8 @@ export const FlightSearchCard: React.FC = () => {
   const [tripType, setTripType] = useState<'one-way' | 'round-trip'>('one-way');
   const [originIata, setOriginIata] = useState('ALA');
   const [destinationIata, setDestinationIata] = useState('SAW');
-  const [departureDate, setDepartureDate] = useState(getFutureDateString(1));
-  const [returnDate, setReturnDate] = useState(getFutureDateString(5));
+  const [departureDate, setDepartureDate] = useState('2026-12-05');
+  const [returnDate, setReturnDate] = useState('2026-12-10');
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
@@ -43,16 +41,21 @@ export const FlightSearchCard: React.FC = () => {
   const destRef = useRef<HTMLDivElement>(null);
   const passengerRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdowns & reset focus on outside click
-  useEffect(() => {
-    const todayStr = getFutureDateString(0);
-    if (departureDate < todayStr) {
-      setDepartureDate(getFutureDateString(1));
-    }
-    if (returnDate < departureDate) {
-      setReturnDate(getFutureDateString(5));
-    }
+  const findSuggestedDateForRoute = (orig: string, dest: string) => {
+    const match = flights
+      .filter(
+        (f) =>
+          f.bookingStatus === 'open' &&
+          f.operationalStatus !== 'Cancelled' &&
+          f.originAirport.iataCode === orig &&
+          f.destinationAirport.iataCode === dest
+      )
+      .sort((a, b) => a.departureTime.localeCompare(b.departureTime))[0];
+    return match?.departureTime ? match.departureTime.split('T')[0] : null;
+  };
 
+  // Close dropdowns & reset focus on outside click (no forced date restriction)
+  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
         setIsInteracting(false);
@@ -73,12 +76,15 @@ export const FlightSearchCard: React.FC = () => {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [departureDate, returnDate]);
+  }, []);
 
   const handleSwapAirports = () => {
-    const temp = originIata;
-    setOriginIata(destinationIata);
-    setDestinationIata(temp);
+    const nextOrigin = destinationIata;
+    const nextDest = originIata;
+    setOriginIata(nextOrigin);
+    setDestinationIata(nextDest);
+    const suggested = findSuggestedDateForRoute(nextOrigin, nextDest);
+    if (suggested) setDepartureDate(suggested);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -88,16 +94,6 @@ export const FlightSearchCard: React.FC = () => {
         language === 'tr'
           ? 'Kalkış ve varış havalimanı aynı olamaz!'
           : 'Origin and destination airports must be different!'
-      );
-      return;
-    }
-
-    const todayStr = getFutureDateString(0);
-    if (departureDate < todayStr) {
-      setValidationError(
-        language === 'tr'
-          ? 'Geçmiş tarihler için biletleme yapılamaz. Lütfen güncel veya ileri bir tarih seçiniz.'
-          : 'Cannot book flights in the past. Please select today or a future date.'
       );
       return;
     }
@@ -309,6 +305,8 @@ export const FlightSearchCard: React.FC = () => {
                       setOriginIata(a.iataCode);
                       setOriginOpen(false);
                       setOriginFilter('');
+                      const suggested = findSuggestedDateForRoute(a.iataCode, destinationIata);
+                      if (suggested) setDepartureDate(suggested);
                     }}
                     className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer hover:bg-blue-50 transition-colors ${
                       a.iataCode === originIata ? 'bg-blue-50/80 font-bold text-brand-blue' : 'text-brand-navy'
@@ -383,6 +381,8 @@ export const FlightSearchCard: React.FC = () => {
                       setDestinationIata(a.iataCode);
                       setDestOpen(false);
                       setDestFilter('');
+                      const suggested = findSuggestedDateForRoute(originIata, a.iataCode);
+                      if (suggested) setDepartureDate(suggested);
                     }}
                     className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer hover:bg-blue-50 transition-colors ${
                       a.iataCode === destinationIata ? 'bg-blue-50/80 font-bold text-brand-blue' : 'text-brand-navy'
@@ -400,7 +400,7 @@ export const FlightSearchCard: React.FC = () => {
           )}
         </div>
 
-        {/* Departure & Return Dates */}
+        {/* Departure & Return Dates (No date limits — any admin-scheduled date allowed) */}
         <div className="lg:col-span-3 grid grid-cols-2 gap-2">
           {/* Departure Date */}
           <div>
@@ -410,7 +410,6 @@ export const FlightSearchCard: React.FC = () => {
             <div className="relative">
               <input
                 type="date"
-                min={getFutureDateString(0)}
                 value={departureDate}
                 onChange={(e) => setDepartureDate(e.target.value)}
                 className={`w-full h-[58px] px-2 sm:px-2.5 py-2 text-xs font-bold text-brand-navy rounded-xl border transition-all focus:border-brand-blue focus:outline-hidden ${
@@ -431,7 +430,6 @@ export const FlightSearchCard: React.FC = () => {
               <input
                 type="date"
                 disabled={tripType === 'one-way'}
-                min={departureDate}
                 value={returnDate}
                 onChange={(e) => setReturnDate(e.target.value)}
                 className={`w-full h-[58px] px-2 sm:px-2.5 py-2 text-xs font-bold rounded-xl border transition-all focus:outline-hidden ${
