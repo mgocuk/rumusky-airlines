@@ -65,7 +65,7 @@ export const ManageBooking: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="Örn: Yılmaz"
+              placeholder="Örn: Gocuk"
               value={surnameInput}
               onChange={(e) => setSurnameInput(e.target.value)}
               className="w-full px-4 py-3 bg-brand-bg rounded-xl border border-brand-border text-base font-bold focus:border-brand-blue focus:outline-hidden"

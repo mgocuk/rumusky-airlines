@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { SearchQuery } from '../../types';
+import { CabinClass, SearchQuery } from '../../types';
 import { getFutureDateString } from '../../data/seedData';
 import { CentralAsianCorner, SamrukCrest } from '../common/CentralAsianMotif';
 import {
@@ -22,14 +22,14 @@ export const FlightSearchCard: React.FC = () => {
   const cardRef = useRef<HTMLDivElement>(null);
 
   const [tripType, setTripType] = useState<'one-way' | 'round-trip'>('one-way');
-  const [originIata, setOriginIata] = useState('IST');
-  const [destinationIata, setDestinationIata] = useState('LHR');
+  const [originIata, setOriginIata] = useState('ALA');
+  const [destinationIata, setDestinationIata] = useState('SAW');
   const [departureDate, setDepartureDate] = useState(getFutureDateString(1));
   const [returnDate, setReturnDate] = useState(getFutureDateString(5));
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
-  const [cabinClass, setCabinClass] = useState<'economy' | 'business'>('economy');
+  const [cabinClass, setCabinClass] = useState<CabinClass>('economy');
 
   // Autocomplete dropdowns
   const [originOpen, setOriginOpen] = useState(false);
@@ -120,7 +120,7 @@ export const FlightSearchCard: React.FC = () => {
   };
 
   const originAirport = airports.find((a) => a.iataCode === originIata) || airports[0];
-  const destAirport = airports.find((a) => a.iataCode === destinationIata) || airports[2];
+  const destAirport = airports.find((a) => a.iataCode === destinationIata) || airports[1] || airports[0];
 
   const filteredOrigins = airports.filter(
     (a) =>
@@ -217,16 +217,27 @@ export const FlightSearchCard: React.FC = () => {
             </span>
           )}
 
-          {/* Cabin Switcher */}
+          {/* Cabin Switcher: Eco Ekonomi / Ekonomi / Premium Ekonomi */}
           <div className={`flex items-center p-1 rounded-xl transition-colors ${
-            isActive ? 'bg-slate-100' : 'bg-white/70 border border-white/60'
+            isActive ? 'bg-slate-100' : 'bg-white/75 border border-white/70'
           }`}>
             <button
               type="button"
+              onClick={() => setCabinClass('eco_economy')}
+              className={`px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                cabinClass === 'eco_economy'
+                  ? 'bg-white text-brand-navy shadow-xs font-bold border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('search_cabin_eco_economy')}
+            </button>
+            <button
+              type="button"
               onClick={() => setCabinClass('economy')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 cabinClass === 'economy'
-                  ? 'bg-white text-brand-blue shadow-xs font-bold'
+                  ? 'bg-white text-brand-blue shadow-xs font-bold border border-brand-blue/20'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -234,14 +245,14 @@ export const FlightSearchCard: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setCabinClass('business')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                cabinClass === 'business'
-                  ? 'bg-white text-brand-blue shadow-xs font-bold'
+              onClick={() => setCabinClass('premium_economy')}
+              className={`px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                cabinClass === 'premium_economy'
+                  ? 'bg-[#071628] text-[#ECC97E] shadow-xs font-bold border border-[#C49238]/60'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {t('search_cabin_business')}
+              {t('search_cabin_premium_economy')}
             </button>
           </div>
         </div>

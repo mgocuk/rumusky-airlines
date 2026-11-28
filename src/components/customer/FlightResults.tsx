@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Flight } from '../../types';
+import { CabinClass } from '../../types';
+import { formatCabinClassName, getCabinBaggageKg, getFlightPriceByCabin, getFlightSeatsByCabin } from '../../utils/seatGenerator';
 import {
   ArrowLeft,
   Plane,
@@ -18,6 +19,7 @@ import {
 export const FlightResults: React.FC = () => {
   const {
     searchQuery,
+    setSearchQuery,
     flights,
     language,
     t,
@@ -47,6 +49,8 @@ export const FlightResults: React.FC = () => {
 
   const nowMs = Date.now();
 
+  const activeCabin: CabinClass = searchQuery.cabinClass || 'economy';
+
   // Filter flights: strictly future (never in the past!), matching route, price, and open status
   let matchingFlights = flights.filter((f) => {
     const isFuture = new Date(f.departureTime).getTime() > nowMs;
@@ -54,7 +58,7 @@ export const FlightResults: React.FC = () => {
       f.originAirport.iataCode === searchQuery.originIata &&
       f.destinationAirport.iataCode === searchQuery.destinationIata;
 
-    const matchesPrice = (searchQuery.cabinClass === 'business' ? f.priceBusiness : f.priceEconomy) <= maxPrice;
+    const matchesPrice = getFlightPriceByCabin(f, activeCabin) <= maxPrice;
     return isFuture && matchesRoute && matchesPrice && f.bookingStatus === 'open';
   });
 
@@ -63,13 +67,13 @@ export const FlightResults: React.FC = () => {
   if (isFallback) {
     matchingFlights = flights
       .filter((f) => f.bookingStatus === 'open' && new Date(f.departureTime).getTime() > nowMs)
-      .slice(0, 4);
+      .slice(0, 6);
   }
 
   // Sorting
   matchingFlights.sort((a, b) => {
-    const priceA = searchQuery.cabinClass === 'business' ? a.priceBusiness : a.priceEconomy;
-    const priceB = searchQuery.cabinClass === 'business' ? b.priceBusiness : b.priceEconomy;
+    const priceA = getFlightPriceByCabin(a, activeCabin);
+    const priceB = getFlightPriceByCabin(b, activeCabin);
 
     if (sortBy === 'cheapest') return priceA - priceB;
     if (sortBy === 'fastest') return a.durationMinutes - b.durationMinutes;
@@ -105,37 +109,58 @@ export const FlightResults: React.FC = () => {
               <span>{searchQuery.destinationIata}</span>
             </h2>
             <p className="text-xs text-brand-muted mt-0.5">
-              {searchQuery.departureDate} • {searchQuery.adults + searchQuery.children} {t('search_passengers')} • {searchQuery.cabinClass === 'business' ? t('search_cabin_business') : t('search_cabin_economy')}
+              {searchQuery.departureDate} • {searchQuery.adults + searchQuery.children} {t('search_passengers')} • {formatCabinClassName(activeCabin, language)}
             </p>
           </div>
         </div>
 
-        {/* Sorting Pills */}
-        <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-brand-border/80 shadow-xs">
-          <button
-            onClick={() => setSortBy('cheapest')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              sortBy === 'cheapest' ? 'bg-brand-navy text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {t('results_sort_cheapest')}
-          </button>
-          <button
-            onClick={() => setSortBy('fastest')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              sortBy === 'fastest' ? 'bg-brand-navy text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {t('results_sort_fastest')}
-          </button>
-          <button
-            onClick={() => setSortBy('earliest')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              sortBy === 'earliest' ? 'bg-brand-navy text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {t('results_sort_earliest')}
-          </button>
+        {/* Cabin Switcher + Sorting Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-brand-border/80 shadow-xs">
+            {(['eco_economy', 'economy', 'premium_economy'] as CabinClass[]).map((cabin) => (
+              <button
+                key={cabin}
+                type="button"
+                onClick={() => setSearchQuery({ ...searchQuery, cabinClass: cabin })}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                  activeCabin === cabin
+                    ? cabin === 'premium_economy'
+                      ? 'bg-[#071628] text-[#ECC97E] shadow-xs'
+                      : 'bg-brand-blue text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {formatCabinClassName(cabin, language)}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-brand-border/80 shadow-xs">
+            <button
+              onClick={() => setSortBy('cheapest')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                sortBy === 'cheapest' ? 'bg-brand-navy text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('results_sort_cheapest')}
+            </button>
+            <button
+              onClick={() => setSortBy('fastest')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                sortBy === 'fastest' ? 'bg-brand-navy text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('results_sort_fastest')}
+            </button>
+            <button
+              onClick={() => setSortBy('earliest')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                sortBy === 'earliest' ? 'bg-brand-navy text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('results_sort_earliest')}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -204,8 +229,15 @@ export const FlightResults: React.FC = () => {
           </div>
 
           {matchingFlights.map((flight) => {
-            const price = searchQuery.cabinClass === 'business' ? flight.priceBusiness : flight.priceEconomy;
-            const availableSeats = searchQuery.cabinClass === 'business' ? flight.availableBusinessSeats : flight.availableEconomySeats;
+            const price = getFlightPriceByCabin(flight, activeCabin);
+            const availableSeats = getFlightSeatsByCabin(flight, activeCabin);
+            const cabinBaggage = getCabinBaggageKg(activeCabin);
+            const pitchLabel =
+              activeCabin === 'premium_economy'
+                ? '33–34" pitch'
+                : activeCabin === 'economy'
+                  ? '31" pitch'
+                  : '28–29" pitch';
 
             return (
               <div
@@ -273,11 +305,17 @@ export const FlightResults: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 mt-4 pt-3 border-t border-slate-100 text-xs text-brand-muted">
-                    <span className="flex items-center gap-1">
-                      <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-                      {flight.baggageAllowanceKg} kg {t('results_baggage')}
+                  <div className="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-slate-100 text-xs text-brand-muted">
+                    <span className="flex items-center gap-1 font-semibold text-brand-navy">
+                      <Briefcase className="w-3.5 h-3.5 text-brand-gold" />
+                      {activeCabin === 'eco_economy'
+                        ? language === 'tr'
+                          ? 'Kişisel eşya (8 kg) • Bagaj ek ücretli'
+                          : 'Personal item (8 kg) • Paid bag'
+                        : `${cabinBaggage} kg ${t('results_baggage')}`}
                     </span>
+                    <span>•</span>
+                    <span className="font-medium">{pitchLabel}</span>
                     <span>•</span>
                     <span className="text-emerald-600 font-semibold">
                       {availableSeats} boş koltuk
@@ -290,6 +328,33 @@ export const FlightResults: React.FC = () => {
                       <Info className="w-3.5 h-3.5" />
                       <span>{t('results_view_details')}</span>
                     </button>
+                  </div>
+
+                  {/* 3-Cabin Fare Comparison Strip */}
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
+                    {(['eco_economy', 'economy', 'premium_economy'] as CabinClass[]).map((cabin) => {
+                      const cPrice = getFlightPriceByCabin(flight, cabin);
+                      const isSel = activeCabin === cabin;
+                      return (
+                        <button
+                          key={cabin}
+                          type="button"
+                          onClick={() => setSearchQuery({ ...searchQuery, cabinClass: cabin })}
+                          className={`px-2.5 py-1.5 rounded-lg border text-left transition-all cursor-pointer ${
+                            isSel
+                              ? 'bg-brand-goldLight/80 border-brand-gold/60 text-brand-navy font-bold'
+                              : 'bg-slate-50/80 border-slate-200/80 text-slate-600 hover:border-brand-blue/40'
+                          }`}
+                        >
+                          <div className="text-[9px] uppercase tracking-wider truncate">
+                            {formatCabinClassName(cabin, language)}
+                          </div>
+                          <div className="font-extrabold text-brand-navy">
+                            {cPrice.toLocaleString('tr-TR')} ₺
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

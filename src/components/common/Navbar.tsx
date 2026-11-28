@@ -87,13 +87,17 @@ export const Navbar: React.FC = () => {
           <div className="hidden lg:flex items-center gap-1.5 text-[#E6C376]/85 font-semibold tracking-[0.14em] uppercase">
             <span>ALMATI (ALA)</span>
             <span className="text-[#C49238]">✦</span>
-            <span>İSTANBUL (IST/SAW)</span>
+            <span>İSTANBUL (SAW)</span>
             <span className="text-[#C49238]">✦</span>
-            <span>LONDRA</span>
+            <span>PARİS (CDG)</span>
             <span className="text-[#C49238]">✦</span>
-            <span>TOKYO</span>
+            <span>LONDRA (STN)</span>
             <span className="text-[#C49238]">✦</span>
-            <span>DUBAİ</span>
+            <span>DUBAİ (DXB)</span>
+            <span className="text-[#C49238]">✦</span>
+            <span>CİDDE (JED)</span>
+            <span className="text-[#C49238]">✦</span>
+            <span>TOKYO (HND)</span>
           </div>
         </div>
       </div>

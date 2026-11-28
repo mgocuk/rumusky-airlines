@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { AVAILABLE_SERVICES } from '../../data/extraServices';
+import { calculateSeatSurcharge, formatCabinClassName, getFlightPriceByCabin } from '../../utils/seatGenerator';
 import { useToast } from '../common/Toast';
 import {
   ArrowLeft,
@@ -60,14 +61,16 @@ export const CheckoutModal: React.FC = () => {
   };
 
   // Price calculations
-  const isBusiness = searchQuery?.cabinClass === 'business';
-  const basePricePerPerson = isBusiness ? selectedFlight.priceBusiness : selectedFlight.priceEconomy;
+  const selectedCabin = searchQuery?.cabinClass || 'economy';
+  const basePricePerPerson = getFlightPriceByCabin(selectedFlight, selectedCabin);
   const taxesPerPerson = Math.round(basePricePerPerson * 0.18);
-  
+
   let seatSurcharges = 0;
-  Object.values(selectedSeats).forEach((seat) => {
-    if (seat.endsWith('A') || seat.endsWith('F')) seatSurcharges += 100;
-    if (seat.startsWith('12') || seat.startsWith('13')) seatSurcharges += 250;
+  passengers.forEach((p) => {
+    const seat = selectedSeats[p.id];
+    if (seat) {
+      seatSurcharges += calculateSeatSurcharge(seat, p.cabinClass || selectedCabin);
+    }
   });
 
   const baseTotal = basePricePerPerson * passengers.length;
@@ -117,10 +120,13 @@ export const CheckoutModal: React.FC = () => {
       setShowOtpModal(false);
 
       const lastFour = cardNumber.replace(/\s+/g, '').slice(-4) || '0001';
-      completePayment({
-        cardLastFour: lastFour,
-        cardBrand: 'Visa Test'
-      });
+      completePayment(
+        {
+          cardLastFour: lastFour,
+          cardBrand: 'Visa Test'
+        },
+        extraServicesTotal
+      );
       showToast('Biletiniz başarıyla oluşturuldu!', 'success');
     }, 1000);
   };
@@ -368,7 +374,9 @@ export const CheckoutModal: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-brand-muted">Kabin Sınıfı:</span>
-                <span className="font-bold text-brand-navy uppercase">{searchQuery?.cabinClass || 'EKONOMİ'}</span>
+                <span className="font-bold text-brand-navy uppercase">
+                  {formatCabinClassName(selectedCabin, language)}
+                </span>
               </div>
             </div>
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { generateSeatsForFlight } from '../../utils/seatGenerator';
+import { generateSeatsForFlight, formatCabinClassName } from '../../utils/seatGenerator';
 import { FlightSeat } from '../../types';
 import {
   ArrowLeft,
@@ -18,6 +18,7 @@ import {
 export const SeatMap: React.FC = () => {
   const {
     selectedFlight,
+    aircrafts,
     passengers,
     selectedSeats,
     assignSeat,
@@ -31,6 +32,13 @@ export const SeatMap: React.FC = () => {
   const [activePassengerIndex, setActivePassengerIndex] = useState(0);
   const [seats, setSeats] = useState<FlightSeat[]>([]);
   const [secondsRemaining, setSecondsRemaining] = useState(600); // 10 minutes countdown
+
+  const matchingAircraft = selectedFlight
+    ? aircrafts.find((ac) => ac.id === selectedFlight.aircraftId || ac.model === selectedFlight.aircraftModel)
+    : undefined;
+  const premiumRowsCount = matchingAircraft?.premiumEconomyRows ?? 2;
+  const economyRowsCount = matchingAircraft?.economyRows ?? 10;
+  const ecoEconomyRowsCount = matchingAircraft?.ecoEconomyRows ?? 24;
 
   // Retrieve ONLY genuine booked seats from tickets and bookings (no random occupancies)
   useEffect(() => {
@@ -52,9 +60,19 @@ export const SeatMap: React.FC = () => {
       );
 
       const realBookedSeats = Array.from(new Set([...ticketSeats, ...bookingSeats]));
-      setSeats(generateSeatsForFlight(selectedFlight.id, 26, realBookedSeats));
+      setSeats(
+        generateSeatsForFlight(
+          selectedFlight.id,
+          {
+            premiumEconomyRows: premiumRowsCount,
+            economyRows: economyRowsCount,
+            ecoEconomyRows: ecoEconomyRowsCount
+          },
+          realBookedSeats
+        )
+      );
     }
-  }, [selectedFlight, tickets, bookings]);
+  }, [selectedFlight, tickets, bookings, premiumRowsCount, economyRowsCount, ecoEconomyRowsCount]);
 
   // Countdown timer for 10 min seat reservation hold
   useEffect(() => {
@@ -194,10 +212,22 @@ export const SeatMap: React.FC = () => {
       </div>
 
       {/* Seat Map Legend Bar */}
-      <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 bg-white p-3 rounded-2xl border border-brand-border/60 shadow-xs mb-8 text-xs font-medium text-brand-navy">
+      <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-white p-3 rounded-2xl border border-brand-border/60 shadow-xs mb-8 text-xs font-medium text-brand-navy">
+        <div className="flex items-center gap-1.5">
+          <div className="w-4 h-4 rounded-md bg-amber-50 border-2 border-amber-400"></div>
+          <span className="text-amber-950 font-semibold">{t('seat_legend_premium_economy')} (33–34&quot;)</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-4 h-4 rounded-md bg-sky-50 border-2 border-sky-400"></div>
+          <span className="text-sky-950 font-semibold">{t('seat_legend_economy')} (31&quot;)</span>
+        </div>
         <div className="flex items-center gap-1.5">
           <div className="w-4 h-4 rounded-md bg-white border-2 border-slate-300"></div>
-          <span className="text-slate-600">{t('seat_legend_available')}</span>
+          <span className="text-slate-700 font-semibold">{t('seat_legend_eco_economy')} (28–29&quot;)</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-4 h-4 rounded-md bg-rose-50 border-2 border-rose-400"></div>
+          <span className="text-rose-900 font-semibold">{t('seat_legend_extra_legroom')} (Exit)</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-4 h-4 rounded-md bg-brand-blue border-2 border-brand-blue text-white flex items-center justify-center">
@@ -209,15 +239,7 @@ export const SeatMap: React.FC = () => {
           <div className="w-4 h-4 rounded-md bg-slate-200 border border-slate-300 flex items-center justify-center text-slate-400">
             <Lock className="w-2.5 h-2.5" />
           </div>
-          <span className="text-slate-400">Dolu / Satın Alınmış</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded-md bg-purple-100 border-2 border-purple-400"></div>
-          <span className="text-purple-950 font-semibold">{t('seat_legend_business')}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded-md bg-amber-50 border-2 border-amber-400"></div>
-          <span className="text-amber-950 font-semibold">{t('seat_legend_extra_legroom')}</span>
+          <span className="text-slate-400">{t('seat_legend_occupied')}</span>
         </div>
       </div>
 
@@ -387,24 +409,26 @@ export const SeatMap: React.FC = () => {
 
               {Object.entries(rowsMap).map(([rowStr, rowSeats]) => {
                 const rowNum = Number(rowStr);
-                const isBusinessRow = rowNum <= 4;
-                const isExitRow = rowNum === 12 || rowNum === 13;
-                const isEndOfBusiness = rowNum === 4;
+                const isPremiumRow = rowNum <= premiumRowsCount;
+                const isEconomyRow = rowNum > premiumRowsCount && rowNum <= premiumRowsCount + economyRowsCount;
+                const isExitRow = rowNum === 16 || rowNum === 17;
+                const isEndOfPremium = rowNum === premiumRowsCount;
+                const isEndOfEconomy = rowNum === premiumRowsCount + economyRowsCount;
 
                 const leftSeats = rowSeats.filter((s) => ['A', 'B', 'C'].includes(s.seatLetter));
                 const rightSeats = rowSeats.filter((s) => ['D', 'E', 'F'].includes(s.seatLetter));
 
                 return (
                   <React.Fragment key={rowNum}>
-                    {/* Emergency Exit Row Header for Row 12 */}
-                    {rowNum === 12 && (
-                      <div className="my-2.5 py-1 px-3 bg-amber-500 text-white rounded-lg flex items-center justify-between text-[10px] font-black tracking-wider uppercase shadow-xs">
+                    {/* Emergency Exit Row Header for Row 16 */}
+                    {rowNum === 16 && (
+                      <div className="my-2.5 py-1 px-3 bg-rose-600 text-white rounded-lg flex items-center justify-between text-[10px] font-black tracking-wider uppercase shadow-xs">
                         <span className="flex items-center gap-1">
                           <AlertTriangle className="w-3.5 h-3.5" />
-                          ACİL ÇIKIŞ (EXIT 12)
+                          ACİL ÇIKIŞ (EXIT 16–17)
                         </span>
                         <span>GENİŞ DİZ MESAFESİ</span>
-                        <span>ÇIKIŞ KAPISI</span>
+                        <span>KANAT ÜSTÜ</span>
                       </div>
                     )}
 
@@ -424,10 +448,12 @@ export const SeatMap: React.FC = () => {
                             seatStyle = 'bg-brand-blue border-brand-blue text-white shadow-md font-black scale-105 ring-2 ring-brand-blue/30';
                           } else if (isSelectedByAny) {
                             seatStyle = 'bg-emerald-100 border-emerald-400 text-emerald-800 font-bold';
-                          } else if (isBusinessRow) {
-                            seatStyle = 'bg-purple-50/90 border-purple-300 text-purple-950 hover:bg-purple-100 font-semibold';
-                          } else if (isExitRow) {
+                          } else if (isPremiumRow) {
                             seatStyle = 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100 font-semibold';
+                          } else if (isExitRow) {
+                            seatStyle = 'bg-rose-50 border-rose-400 text-rose-950 hover:bg-rose-100 font-semibold';
+                          } else if (isEconomyRow) {
+                            seatStyle = 'bg-sky-50/90 border-sky-300 text-sky-950 hover:bg-sky-100 font-semibold';
                           }
 
                           return (
@@ -440,7 +466,7 @@ export const SeatMap: React.FC = () => {
                               title={
                                 isOccupied
                                   ? `Koltuk ${seat.seatNumber}: Bu koltuk sistemde satın alınmıştır`
-                                  : `Koltuk ${seat.seatNumber} (${seat.cabinClass.toUpperCase()}) ${seat.priceModifier ? `+${seat.priceModifier}₺` : ''}`
+                                  : `Koltuk ${seat.seatNumber} (${formatCabinClassName(seat.cabinClass, language)}) ${seat.priceModifier ? `+${seat.priceModifier}₺` : ''}`
                               }
                             >
                               {/* Headrest cushion outline */}
@@ -476,10 +502,12 @@ export const SeatMap: React.FC = () => {
                             seatStyle = 'bg-brand-blue border-brand-blue text-white shadow-md font-black scale-105 ring-2 ring-brand-blue/30';
                           } else if (isSelectedByAny) {
                             seatStyle = 'bg-emerald-100 border-emerald-400 text-emerald-800 font-bold';
-                          } else if (isBusinessRow) {
-                            seatStyle = 'bg-purple-50/90 border-purple-300 text-purple-950 hover:bg-purple-100 font-semibold';
-                          } else if (isExitRow) {
+                          } else if (isPremiumRow) {
                             seatStyle = 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100 font-semibold';
+                          } else if (isExitRow) {
+                            seatStyle = 'bg-rose-50 border-rose-400 text-rose-950 hover:bg-rose-100 font-semibold';
+                          } else if (isEconomyRow) {
+                            seatStyle = 'bg-sky-50/90 border-sky-300 text-sky-950 hover:bg-sky-100 font-semibold';
                           }
 
                           return (
@@ -492,7 +520,7 @@ export const SeatMap: React.FC = () => {
                               title={
                                 isOccupied
                                   ? `Koltuk ${seat.seatNumber}: Bu koltuk sistemde satın alınmıştır`
-                                  : `Koltuk ${seat.seatNumber} (${seat.cabinClass.toUpperCase()}) ${seat.priceModifier ? `+${seat.priceModifier}₺` : ''}`
+                                  : `Koltuk ${seat.seatNumber} (${formatCabinClassName(seat.cabinClass, language)}) ${seat.priceModifier ? `+${seat.priceModifier}₺` : ''}`
                               }
                             >
                               <div className="w-5 h-1 rounded-t-xs bg-black/10 -mt-0.5 mb-0.5" />
@@ -509,11 +537,17 @@ export const SeatMap: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Cabin Class Partition Line between Row 4 (Business) and Row 5 (Economy) */}
-                    {isEndOfBusiness && (
-                      <div className="my-3 py-1 px-3 bg-purple-50 rounded-lg border border-purple-200 flex items-center justify-between text-[10px] font-bold text-purple-900">
-                        <span>✦ Business Class Bitişi</span>
-                        <span className="text-[9px] uppercase tracking-wider text-purple-600">Ekonomi Kabini Başlangıcı</span>
+                    {/* Cabin Class Partition Lines */}
+                    {isEndOfPremium && (
+                      <div className="my-3 py-1 px-3 bg-amber-50 rounded-lg border border-amber-200 flex items-center justify-between text-[10px] font-bold text-amber-950">
+                        <span>✦ Premium Ekonomi (33–34&quot;)</span>
+                        <span className="text-[9px] uppercase tracking-wider text-sky-700">Ekonomi Kabini Başlangıcı (31&quot;)</span>
+                      </div>
+                    )}
+                    {isEndOfEconomy && (
+                      <div className="my-3 py-1 px-3 bg-sky-50 rounded-lg border border-sky-200 flex items-center justify-between text-[10px] font-bold text-sky-950">
+                        <span>✦ Ekonomi Kabini Bitişi</span>
+                        <span className="text-[9px] uppercase tracking-wider text-slate-600">Eco Ekonomi Başlangıcı (28–29&quot;)</span>
                       </div>
                     )}
                   </React.Fragment>

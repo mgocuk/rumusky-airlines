@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Passenger } from '../../types';
+import { formatCabinClassName } from '../../utils/seatGenerator';
 import { ArrowLeft, User, Mail, Phone, Calendar, ShieldCheck, ChevronRight } from 'lucide-react';
 
 export const PassengerForm: React.FC = () => {
@@ -96,9 +97,14 @@ export const PassengerForm: React.FC = () => {
                   {index + 1}
                 </div>
                 <div>
-                  <h3 className="font-heading font-bold text-base text-brand-navy">
-                    {index + 1}. {language === 'tr' ? 'Yolcu Bilgileri' : 'Passenger Details'}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-heading font-bold text-base text-brand-navy">
+                      {index + 1}. {language === 'tr' ? 'Yolcu Bilgileri' : 'Passenger Details'}
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-ivory text-brand-navy border border-brand-border">
+                      {formatCabinClassName(passenger.cabinClass || searchQuery?.cabinClass || 'economy', language)}
+                    </span>
+                  </div>
                   {passenger.passengerType === 'child' && (
                     <span className="text-[11px] font-semibold text-brand-gold">
                       ★ {language === 'tr' ? 'Çocuk Yolcu — Özel Çocuk Hatıra Bileti Tasarımı Uygulanır' : 'Child Passenger — Special Child Ticket Design Applied'}
@@ -148,7 +154,7 @@ export const PassengerForm: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="Ahmet / Jane"
+                  placeholder="Mustafa / Jane"
                   value={passenger.firstName}
                   onChange={(e) => handleInputChange(index, 'firstName', e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-brand-bg rounded-xl border border-brand-border text-sm font-semibold focus:border-brand-blue focus:outline-hidden"
@@ -163,7 +169,7 @@ export const PassengerForm: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="Yılmaz / Doe"
+                  placeholder="Gocuk / Doe"
                   value={passenger.lastName}
                   onChange={(e) => handleInputChange(index, 'lastName', e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-brand-bg rounded-xl border border-brand-border text-sm font-semibold focus:border-brand-blue focus:outline-hidden"

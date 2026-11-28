@@ -32,13 +32,15 @@ function drawFittedText(
 
 export async function generateTicketPDF(ticket: Ticket, flight: Flight, passenger: Passenger): Promise<void> {
   const isChild = isChildPassenger(passenger);
-  const templateSrc = isChild ? '/tickets/child-ticket-template.png' : '/tickets/souvenir-ticket-template.png';
+  const templateSrc = isChild ? '/tickets/child-ticket-template.png' : '/tickets/souvenir-ticket-template.png?v=2';
   const templateImg = await loadImage(templateSrc);
 
-  // Render at 3x template resolution for crisp print quality and native Unicode/Turkish font support
-  const scale = 3;
-  const w = (templateImg.naturalWidth || (isChild ? 962 : 941)) * scale;
-  const h = (templateImg.naturalHeight || (isChild ? 292 : 293)) * scale;
+  // Render at high resolution (2x for 2x templates, 3x for 1x templates) with native Unicode/Turkish font support
+  const baseW = templateImg.naturalWidth || (isChild ? 962 : 941);
+  const baseH = templateImg.naturalHeight || (isChild ? 292 : 293);
+  const scale = baseW > 1400 ? 2 : 3;
+  const w = baseW * scale;
+  const h = baseH * scale;
 
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -83,14 +85,14 @@ export async function generateTicketPDF(ticket: Ticket, flight: Flight, passenge
     drawFittedText(ctx, fields.gateCode, w * 0.638, h * 0.752, w * 0.085, Math.round(w * 0.0144), 16);
     drawFittedText(ctx, fields.seatLabel, w * 0.742, h * 0.752, w * 0.07, Math.round(w * 0.0148), 16);
   } else {
-    drawFittedText(ctx, fields.fromText, w * 0.403, h * 0.282, w * 0.375, Math.round(w * 0.0232), 24);
-    drawFittedText(ctx, fields.toText, w * 0.403, h * 0.429, w * 0.375, Math.round(w * 0.0232), 24);
-    drawFittedText(ctx, fields.flightNo, w * 0.411, h * 0.608, w * 0.088, Math.round(w * 0.0162), 18);
-    drawFittedText(ctx, fields.formattedDate, w * 0.536, h * 0.608, w * 0.106, Math.round(w * 0.0162), 18);
-    drawFittedText(ctx, fields.gateCode, w * 0.685, h * 0.608, w * 0.11, Math.round(w * 0.0162), 18);
-    drawFittedText(ctx, fields.passengerName, w * 0.363, h * 0.741, w * 0.134, Math.round(w * 0.0132), 15);
-    drawFittedText(ctx, fields.depTime, w * 0.536, h * 0.693, w * 0.12, Math.round(w * 0.0162), 18);
-    drawFittedText(ctx, fields.seatLabel, w * 0.411, h * 0.774, w * 0.088, Math.round(w * 0.0168), 18);
+    drawFittedText(ctx, fields.passengerName, w * 0.488, h * 0.230, w * 0.305, Math.round(w * 0.0205), Math.round(w * 0.008));
+    drawFittedText(ctx, fields.fromText, w * 0.488, h * 0.370, w * 0.305, Math.round(w * 0.0205), Math.round(w * 0.008));
+    drawFittedText(ctx, fields.toText, w * 0.488, h * 0.507, w * 0.305, Math.round(w * 0.0205), Math.round(w * 0.008));
+    drawFittedText(ctx, fields.flightNo, w * 0.383, h * 0.724, w * 0.071, Math.round(w * 0.0138), Math.round(w * 0.006));
+    drawFittedText(ctx, fields.formattedDate, w * 0.485, h * 0.724, w * 0.082, Math.round(w * 0.0135), Math.round(w * 0.006));
+    drawFittedText(ctx, fields.depTime, w * 0.597, h * 0.724, w * 0.052, Math.round(w * 0.0140), Math.round(w * 0.006));
+    drawFittedText(ctx, fields.gateCode, w * 0.682, h * 0.724, w * 0.048, Math.round(w * 0.0140), Math.round(w * 0.006));
+    drawFittedText(ctx, fields.seatLabel, w * 0.765, h * 0.724, w * 0.042, Math.round(w * 0.0142), Math.round(w * 0.006));
   }
 
   const imgDataUrl = canvas.toDataURL('image/png');

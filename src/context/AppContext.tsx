@@ -21,6 +21,7 @@ import {
 import { INITIAL_AIRPORTS, INITIAL_AIRCRAFTS, getInitialFlights, syncFlightsWithCurrentTime, INITIAL_CAMPAIGNS, INITIAL_DESTINATIONS } from '../data/seedData';
 import { INITIAL_SITE_CONTENT, INITIAL_NEWS, DEFAULT_ROLE_PERMISSIONS, INITIAL_STAFF_USERS, INITIAL_INFO_PAGES } from '../data/seedContent';
 import { translations } from '../utils/translations';
+import { calculateSeatSurcharge, getCabinBaggageKg, getFlightPriceByCabin } from '../utils/seatGenerator';
 import { useToast } from '../components/common/Toast';
 import { realtimeSync, SyncAction } from '../services/realtimeSync';
 import {
@@ -104,7 +105,7 @@ interface AppContextType {
   selectFlightForBooking: (flight: Flight) => void;
   setPassengerDetails: (passengers: Passenger[], email: string, phone: string) => void;
   assignSeat: (passengerId: string, seatNumber: string) => void;
-  completePayment: (cardInfo: { cardLastFour: string; cardBrand: string }) => Booking;
+  completePayment: (cardInfo: { cardLastFour: string; cardBrand: string }, extraServicesTotal?: number) => Booking;
   findBooking: (pnr: string, surname: string) => Booking | null;
   getTicketsForBooking: (bookingId: string) => Ticket[];
   // Multi-User Realtime Sync & Share
@@ -125,7 +126,12 @@ interface AppContextType {
   checkinFlight: (pnr: string, surname: string) => Ticket | null;
   // Admin actions
   addAirport: (airport: Omit<Airport, 'id'>) => void;
-  addFlight: (flight: Omit<Flight, 'id' | 'availableEconomySeats' | 'availableBusinessSeats'>) => void;
+  addFlight: (
+    flight: Omit<
+      Flight,
+      'id' | 'availableEcoEconomySeats' | 'availableEconomySeats' | 'availablePremiumEconomySeats'
+    >
+  ) => void;
   updateFlightStatus: (flightId: string, status: OperationalStatus) => void;
   cancelFlight: (flightId: string) => void;
   cancelBooking: (bookingId: string) => void;
@@ -153,7 +159,32 @@ const STORAGE_KEYS = {
   USER: 'rumusky_user'
 };
 
+const DATA_SCHEMA_VERSION = 'alpha-v3-3cabin-6dest';
+const SCHEMA_VERSION_KEY = 'alpha_schema_version';
+
+function ensureLatestSchemaCache() {
+  try {
+    if (localStorage.getItem(SCHEMA_VERSION_KEY) !== DATA_SCHEMA_VERSION) {
+      [
+        STORAGE_KEYS.AIRPORTS,
+        STORAGE_KEYS.AIRCRAFTS,
+        STORAGE_KEYS.FLIGHTS,
+        STORAGE_KEYS.CAMPAIGNS,
+        STORAGE_KEYS.DESTINATIONS,
+        STORAGE_KEYS.SITE_CONTENT,
+        STORAGE_KEYS.NEWS,
+        STORAGE_KEYS.INFO_PAGES
+      ].forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(SCHEMA_VERSION_KEY, DATA_SCHEMA_VERSION);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  ensureLatestSchemaCache();
+
   // Language
   const [language, setLanguageState] = useState<Language>(() => {
     return (localStorage.getItem(STORAGE_KEYS.LANGUAGE) as Language) || 'tr';
@@ -176,7 +207,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Persistence State
   const [airports, setAirports] = useState<Airport[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.AIRPORTS);
-    return saved ? JSON.parse(saved) : INITIAL_AIRPORTS;
+    if (saved) {
+      try {
+        const parsed: Airport[] = JSON.parse(saved);
+        const hasLegacyAirport = parsed.some((a) => ['LHR', 'FCO', 'JFK', 'IST'].includes(a.iataCode));
+        if (!hasLegacyAirport && parsed.length > 0) return parsed;
+      } catch {
+        // fallback
+      }
+    }
+    return INITIAL_AIRPORTS;
   });
 
   const [aircrafts, setAircrafts] = useState<Aircraft[]>(() => {
@@ -184,22 +224,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (saved) {
       try {
         const parsed: Aircraft[] = JSON.parse(saved);
-        // Ensure initial aircrafts have the new rich photo and spec fields
-        const enriched = parsed.map((ac) => {
-          const match = INITIAL_AIRCRAFTS.find((init) => init.id === ac.id);
-          if (match && !ac.imageUrl) {
-            return { ...match, ...ac, imageUrl: match.imageUrl, cabinImageUrl: match.cabinImageUrl, features: match.features, rangeKm: match.rangeKm, cruiseSpeedKmh: match.cruiseSpeedKmh, engineType: match.engineType, description: match.description };
-          }
-          return ac;
-        });
-        // If initial wide-body like ac-3 is missing in saved, append it
-        INITIAL_AIRCRAFTS.forEach((init) => {
-          if (!enriched.some((ac) => ac.id === init.id)) {
-            enriched.push(init);
-          }
-        });
-        return enriched;
-      } catch (e) {
+        const isLegacyFleet = parsed.some(
+          (ac) =>
+            ac.ecoEconomyRows === undefined ||
+            ac.premiumEconomyRows === undefined ||
+            /Boeing/i.test(ac.manufacturer)
+        );
+        if (!isLegacyFleet && parsed.length > 0) return parsed;
+      } catch {
         // fallback
       }
     }
@@ -208,8 +240,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [flights, setFlights] = useState<Flight[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.FLIGHTS);
-    const initialList = saved ? JSON.parse(saved) : getInitialFlights();
-    return syncFlightsWithCurrentTime(initialList);
+    if (saved) {
+      try {
+        const parsed: Flight[] = JSON.parse(saved);
+        const isLegacyFlights = parsed.some(
+          (f) =>
+            f.priceEcoEconomy === undefined ||
+            f.pricePremiumEconomy === undefined ||
+            ['LHR', 'FCO', 'JFK', 'IST'].includes(f.originAirport?.iataCode) ||
+            ['LHR', 'FCO', 'JFK', 'IST'].includes(f.destinationAirport?.iataCode)
+        );
+        if (!isLegacyFlights && parsed.length > 0) return syncFlightsWithCurrentTime(parsed);
+      } catch {
+        // fallback
+      }
+    }
+    return getInitialFlights();
   });
 
   const [campaigns, setCampaigns] = useState<Campaign[]>(() => {
@@ -387,12 +433,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return flightsList.map((f) => {
       const ac = aircraftsList.find((a) => a.id === f.aircraftId);
       const cols = ac?.seatsPerRow?.length || 6;
-      const econCap = ac?.economyRows ? ac.economyRows * cols : 156;
-      const bizCap = ac?.businessRows ? ac.businessRows * cols : 24;
+      const premCap = ac?.premiumEconomyRows !== undefined ? ac.premiumEconomyRows * cols : 12;
+      const econCap = ac?.economyRows !== undefined ? ac.economyRows * cols : 60;
+      const ecoCap = ac?.ecoEconomyRows !== undefined ? ac.ecoEconomyRows * cols : 144;
       return {
         ...f,
+        availablePremiumEconomySeats: premCap,
         availableEconomySeats: econCap,
-        availableBusinessSeats: bizCap
+        availableEcoEconomySeats: ecoCap
       };
     });
   };
@@ -400,8 +448,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const applyServerState = (serverState: Record<string, any>, notifyNewBookings = false) => {
     if (!serverState || Object.keys(serverState).length === 0) return;
 
+    const hasLegacyFlights =
+      Array.isArray(serverState.flights) &&
+      serverState.flights.some(
+        (f: any) =>
+          f.priceEcoEconomy === undefined ||
+          f.pricePremiumEconomy === undefined ||
+          ['LHR', 'FCO', 'JFK', 'IST'].includes(f.originAirport?.iataCode) ||
+          ['LHR', 'FCO', 'JFK', 'IST'].includes(f.destinationAirport?.iataCode)
+      );
+
+    const hasLegacyAirports =
+      Array.isArray(serverState.airports) &&
+      serverState.airports.some((a: Airport) => ['LHR', 'FCO', 'JFK', 'IST'].includes(a.iataCode));
+
+    const hasLegacyFleet =
+      Array.isArray(serverState.aircrafts) &&
+      serverState.aircrafts.some(
+        (ac: any) =>
+          ac.ecoEconomyRows === undefined ||
+          ac.premiumEconomyRows === undefined ||
+          /Boeing/i.test(ac.manufacturer)
+      );
+
+    const hasLegacySchema = hasLegacyFlights || hasLegacyAirports || hasLegacyFleet;
+    const freshFlights = getInitialFlights();
+
     if (Array.isArray(serverState.flights)) {
-      setFlights(syncFlightsWithCurrentTime(serverState.flights));
+      setFlights(hasLegacyFlights ? freshFlights : syncFlightsWithCurrentTime(serverState.flights));
     }
     if (Array.isArray(serverState.bookings)) {
       if (notifyNewBookings && hasHydratedRef.current) {
@@ -421,15 +495,41 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (Array.isArray(serverState.tickets)) {
       setTickets(serverState.tickets);
     }
-    if (serverState.siteContent) {
-      setSiteContent(normalizeLegacyBrand(serverState.siteContent));
+    if (hasLegacySchema) {
+      setSiteContent(INITIAL_SITE_CONTENT);
+      setNews(INITIAL_NEWS);
+      setInfoPages(INITIAL_INFO_PAGES);
+    } else {
+      if (serverState.siteContent) {
+        setSiteContent(normalizeLegacyBrand(serverState.siteContent));
+      }
+      if (Array.isArray(serverState.news)) setNews(serverState.news);
+      if (Array.isArray(serverState.infoPages)) setInfoPages(serverState.infoPages);
     }
-    if (Array.isArray(serverState.news)) setNews(serverState.news);
-    if (Array.isArray(serverState.airports)) setAirports(serverState.airports);
-    if (Array.isArray(serverState.aircrafts)) setAircrafts(serverState.aircrafts);
-    if (Array.isArray(serverState.infoPages)) setInfoPages(serverState.infoPages);
+    if (Array.isArray(serverState.airports)) {
+      setAirports(hasLegacyAirports ? INITIAL_AIRPORTS : serverState.airports);
+    }
+    if (Array.isArray(serverState.aircrafts)) {
+      setAircrafts(hasLegacyFleet ? INITIAL_AIRCRAFTS : serverState.aircrafts);
+    }
     if (serverState.rolePermissions) setRolePermissions(serverState.rolePermissions);
     if (Array.isArray(serverState.staffUsers)) setStaffUsers(serverState.staffUsers);
+
+    if (hasLegacySchema && !notifyNewBookings) {
+      void realtimeSync.initializeServerStateIfEmpty(
+        {
+          flights: freshFlights,
+          siteContent: INITIAL_SITE_CONTENT,
+          news: INITIAL_NEWS,
+          airports: INITIAL_AIRPORTS,
+          aircrafts: INITIAL_AIRCRAFTS,
+          infoPages: INITIAL_INFO_PAGES,
+          rolePermissions: serverState.rolePermissions || DEFAULT_ROLE_PERMISSIONS,
+          staffUsers: serverState.staffUsers || INITIAL_STAFF_USERS
+        },
+        true
+      );
+    }
   };
 
   const refreshServerSync = async () => {
@@ -1083,22 +1183,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return pnr;
   };
 
-  const completePayment = (cardInfo: { cardLastFour: string; cardBrand: string }): Booking => {
+  const completePayment = (
+    cardInfo: { cardLastFour: string; cardBrand: string },
+    extraServicesTotal: number = 0
+  ): Booking => {
     if (!selectedFlight) throw new Error('No flight selected');
 
     const pnr = generateUniquePnr();
-    const isBusiness = searchQuery?.cabinClass === 'business';
-    const basePricePerPerson = isBusiness ? selectedFlight.priceBusiness : selectedFlight.priceEconomy;
+    const selectedCabin = searchQuery?.cabinClass || 'economy';
+    const basePricePerPerson = getFlightPriceByCabin(selectedFlight, selectedCabin);
     const taxPerPerson = Math.round(basePricePerPerson * 0.18);
     const subtotal = (basePricePerPerson + taxPerPerson) * passengers.length;
-    
+
     let seatSurcharges = 0;
-    Object.values(selectedSeats).forEach((seat) => {
-      if (seat.endsWith('A') || seat.endsWith('F')) seatSurcharges += 100;
-      if (seat.startsWith('12') || seat.startsWith('13')) seatSurcharges += 250;
+    passengers.forEach((p) => {
+      const assignedSeat = selectedSeats[p.id];
+      if (assignedSeat) {
+        seatSurcharges += calculateSeatSurcharge(assignedSeat, p.cabinClass || selectedCabin);
+      }
     });
 
-    const totalAmount = subtotal + seatSurcharges;
+    const totalAmount = subtotal + seatSurcharges + extraServicesTotal;
+    const cabinBaggage = getCabinBaggageKg(selectedCabin);
 
     const newBooking: Booking = {
       id: `bk-${Date.now()}`,
@@ -1106,6 +1212,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       flightId: selectedFlight.id,
       passengers: passengers.map((p) => ({
         ...p,
+        cabinClass: p.cabinClass || selectedCabin,
         selectedSeat: selectedSeats[p.id] || 'Girişte Belirlenecek'
       })),
       contactEmail,
@@ -1139,7 +1246,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         flight: selectedFlight,
         seatNumber: passenger.selectedSeat || 'TBA',
         cabinClass: passenger.cabinClass,
-        baggageKg: selectedFlight.baggageAllowanceKg,
+        baggageKg: cabinBaggage,
         qrCodeData: `ALPHA-AIRLINE|${newBooking.pnr}|${ticketNum}|${passenger.firstName} ${passenger.lastName}|${selectedFlight.flightNumber}|${selectedFlight.originAirport.iataCode}-${selectedFlight.destinationAirport.iataCode}`,
         status: 'issued',
         issuedAt: new Date().toISOString()
@@ -1148,12 +1255,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const updatedFlightObj: Flight = {
       ...selectedFlight,
-      availableEconomySeats: isBusiness
-        ? selectedFlight.availableEconomySeats
-        : Math.max(0, selectedFlight.availableEconomySeats - passengers.length),
-      availableBusinessSeats: isBusiness
-        ? Math.max(0, selectedFlight.availableBusinessSeats - passengers.length)
-        : selectedFlight.availableBusinessSeats
+      availableEcoEconomySeats:
+        selectedCabin === 'eco_economy'
+          ? Math.max(0, selectedFlight.availableEcoEconomySeats - passengers.length)
+          : selectedFlight.availableEcoEconomySeats,
+      availableEconomySeats:
+        selectedCabin === 'economy'
+          ? Math.max(0, selectedFlight.availableEconomySeats - passengers.length)
+          : selectedFlight.availableEconomySeats,
+      availablePremiumEconomySeats:
+        selectedCabin === 'premium_economy'
+          ? Math.max(0, selectedFlight.availablePremiumEconomySeats - passengers.length)
+          : selectedFlight.availablePremiumEconomySeats
     };
 
     setFlights((prev) =>
@@ -1240,12 +1353,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
-  const addFlight = (newFlightData: Omit<Flight, 'id' | 'availableEconomySeats' | 'availableBusinessSeats'>) => {
+  const addFlight = (
+    newFlightData: Omit<
+      Flight,
+      'id' | 'availableEcoEconomySeats' | 'availableEconomySeats' | 'availablePremiumEconomySeats'
+    >
+  ) => {
+    const ac = aircrafts.find((a) => a.id === newFlightData.aircraftId);
+    const cols = ac?.seatsPerRow?.length || 6;
     const newFlight: Flight = {
       ...newFlightData,
       id: `fl-${Date.now()}`,
-      availableEconomySeats: 150,
-      availableBusinessSeats: 18
+      availableEcoEconomySeats: (ac?.ecoEconomyRows ?? 24) * cols,
+      availableEconomySeats: (ac?.economyRows ?? 10) * cols,
+      availablePremiumEconomySeats: (ac?.premiumEconomyRows ?? 2) * cols
     };
     setFlights((prev) => {
       const next = [newFlight, ...prev];
@@ -1279,9 +1400,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (target && target.status !== 'cancelled') {
       const flight = flights.find((f) => f.id === target.flightId);
       if (flight) {
+        const cabin = target.passengers?.[0]?.cabinClass || 'economy';
+        const paxLen = target.passengers.length;
         updatedF = {
           ...flight,
-          availableEconomySeats: Math.min(180, flight.availableEconomySeats + target.passengers.length)
+          availableEcoEconomySeats:
+            cabin === 'eco_economy' ? flight.availableEcoEconomySeats + paxLen : flight.availableEcoEconomySeats,
+          availableEconomySeats:
+            cabin === 'economy' ? flight.availableEconomySeats + paxLen : flight.availableEconomySeats,
+          availablePremiumEconomySeats:
+            cabin === 'premium_economy'
+              ? flight.availablePremiumEconomySeats + paxLen
+              : flight.availablePremiumEconomySeats
         };
         setFlights((prev) => prev.map((f) => (f.id === flight.id ? updatedF! : f)));
       }

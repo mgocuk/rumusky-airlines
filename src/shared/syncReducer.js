@@ -9,12 +9,14 @@ export function restoreFlightsCapacity(flights, aircrafts) {
   return flights.map((f) => {
     const ac = acList.find((a) => a.id === f.aircraftId);
     const cols = Array.isArray(ac?.seatsPerRow) && ac.seatsPerRow.length > 0 ? ac.seatsPerRow.length : 6;
-    const econCap = ac?.economyRows ? ac.economyRows * cols : 156;
-    const bizCap = ac?.businessRows ? ac.businessRows * cols : 24;
+    const premCap = ac?.premiumEconomyRows !== undefined ? ac.premiumEconomyRows * cols : 12;
+    const econCap = ac?.economyRows !== undefined ? ac.economyRows * cols : 60;
+    const ecoCap = ac?.ecoEconomyRows !== undefined ? ac.ecoEconomyRows * cols : 144;
     return {
       ...f,
+      availablePremiumEconomySeats: premCap,
       availableEconomySeats: econCap,
-      availableBusinessSeats: bizCap
+      availableEcoEconomySeats: ecoCap
     };
   });
 }
@@ -50,13 +52,19 @@ export function applySyncAction(currentStore, action) {
       }
       if (booking && !isDuplicate && Array.isArray(store.flights)) {
         const paxCount = Array.isArray(booking.passengers) ? booking.passengers.length : 1;
-        const isBusiness = booking.passengers?.[0]?.cabinClass === 'business';
+        const cabin = booking.passengers?.[0]?.cabinClass || 'economy';
         store.flights = store.flights.map((f) => {
           if (f.id !== booking.flightId) return f;
-          if (isBusiness) {
+          if (cabin === 'premium_economy') {
             return {
               ...f,
-              availableBusinessSeats: Math.max(0, (f.availableBusinessSeats ?? 0) - paxCount)
+              availablePremiumEconomySeats: Math.max(0, (f.availablePremiumEconomySeats ?? 0) - paxCount)
+            };
+          }
+          if (cabin === 'eco_economy') {
+            return {
+              ...f,
+              availableEcoEconomySeats: Math.max(0, (f.availableEcoEconomySeats ?? 0) - paxCount)
             };
           }
           return {

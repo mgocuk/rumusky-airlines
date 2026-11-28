@@ -374,7 +374,7 @@ class RealtimeSyncManager {
     return null;
   }
 
-  public async initializeServerStateIfEmpty(state: Record<string, any>): Promise<void> {
+  public async initializeServerStateIfEmpty(state: Record<string, any>, force = false): Promise<void> {
     if (!this.isStorageConfigured) return;
     try {
       const res = await fetch('/api/action', {
@@ -383,7 +383,7 @@ class RealtimeSyncManager {
         body: JSON.stringify({
           id: `init-${Date.now()}`,
           type: 'INIT_STATE',
-          payload: { state, force: false },
+          payload: { state, force },
           originClientId: this.clientId,
           timestamp: new Date().toISOString()
         })

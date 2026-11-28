@@ -167,15 +167,18 @@ export interface Airport {
   isActive: boolean;
 }
 
+export type CabinClass = 'eco_economy' | 'economy' | 'premium_economy';
+
 export interface Aircraft {
   id: string;
   model: string;
   registrationNumber: string;
   manufacturer: string;
-  aircraftType?: string; // e.g. 'Dar Gövde (Narrow-Body)' | 'Geniş Gövde (Wide-Body)'
+  aircraftType?: string; // e.g. 'Dar Gövde (Narrow-Body)'
   totalCapacity: number;
+  premiumEconomyRows: number;
   economyRows: number;
-  businessRows: number;
+  ecoEconomyRows: number;
   seatsPerRow: string[]; // e.g. ['A', 'B', 'C', 'D', 'E', 'F']
   isActive: boolean;
   imageUrl?: string;
@@ -196,10 +199,10 @@ export interface FlightSeat {
   seatNumber: string; // e.g. "12A"
   rowNumber: number;
   seatLetter: string;
-  cabinClass: 'economy' | 'business';
+  cabinClass: CabinClass;
   isExtraLegroom: boolean;
   isExitRow: boolean;
-  priceModifier: number; // e.g. +150 TL for exit row
+  priceModifier: number; // e.g. +250 TL for exit row
   status: 'available' | 'held' | 'booked' | 'blocked';
   heldBySessionId?: string;
   heldUntil?: number; // timestamp ms
@@ -219,7 +222,7 @@ export type BookingStatus = 'open' | 'closed';
 
 export interface Flight {
   id: string;
-  flightNumber: string; // e.g. "RMK-104"
+  flightNumber: string; // e.g. "ALP-101"
   routeId: string;
   originAirport: Airport;
   destinationAirport: Airport;
@@ -228,13 +231,15 @@ export interface Flight {
   departureTime: string; // ISO string
   arrivalTime: string;   // ISO string
   durationMinutes: number;
+  priceEcoEconomy: number;
   priceEconomy: number;
-  priceBusiness: number;
+  pricePremiumEconomy: number;
   baggageAllowanceKg: number;
   operationalStatus: OperationalStatus;
   bookingStatus: BookingStatus;
+  availableEcoEconomySeats: number;
   availableEconomySeats: number;
-  availableBusinessSeats: number;
+  availablePremiumEconomySeats: number;
 }
 
 export type PassengerType = 'adult' | 'child' | 'infant';
@@ -249,7 +254,7 @@ export interface Passenger {
   nationality: string;
   idOrPassportNo: string;
   selectedSeat?: string;
-  cabinClass: 'economy' | 'business';
+  cabinClass: CabinClass;
 }
 
 export type BookingState = 'pending' | 'confirmed' | 'cancelled' | 'expired';
@@ -296,7 +301,7 @@ export interface Ticket {
   passenger: Passenger;
   flight: Flight;
   seatNumber: string;
-  cabinClass: 'economy' | 'business';
+  cabinClass: CabinClass;
   baggageKg: number;
   qrCodeData: string;
   status: 'issued' | 'checked_in' | 'cancelled';
@@ -353,5 +358,5 @@ export interface SearchQuery {
   adults: number;
   children: number;
   infants: number;
-  cabinClass: 'economy' | 'business';
+  cabinClass: CabinClass;
 }

@@ -75,7 +75,7 @@ Bu belge, RUMUSKY AIRLINES platformunun arka planında çalışan RESTful API u�
       "passengers": [
         {
           "first_name": "Mustafa",
-          "last_name": "Göçük",
+          "last_name": "Gocuk",
           "gender": "M",
           "date_of_birth": "1995-05-15",
           "nationality": "TR",
@@ -105,11 +105,11 @@ Bu belge, RUMUSKY AIRLINES platformunun arka planında çalışan RESTful API u�
 
 ### 2.4 Rezervasyon Sorgulama & Check-in
 * **`POST /api/bookings/lookup`**
-  * **İstek:** `{"pnr": "RMK84A", "surname": "Göçük"}`
+  * **İstek:** `{"pnr": "RMK84A", "surname": "Gocuk"}`
   * **Yanıt:** Rezervasyon dökümü, yolcular, koltuklar ve bilet numaraları.
 
 * **`POST /api/check-in`**
-  * **İstek:** `{"pnr": "RMK84A", "surname": "Göçük"}`
+  * **İstek:** `{"pnr": "RMK84A", "surname": "Gocuk"}`
   * **Yanıt:** Biniş kartı onayı, kapı numarası ve barkod verisi.
 
 ---

@@ -110,80 +110,57 @@ const PRESET_HERO_BACKGROUNDS = [
 
 const AIRCRAFT_TEMPLATES = [
   {
-    name: 'Airbus A321-200neo',
-    model: 'Airbus A321-200neo',
+    name: 'Airbus A321neo (216 Koltuk)',
+    model: 'Airbus A321neo',
     manufacturer: 'Airbus',
     type: 'Dar Gövde (Narrow-Body)',
-    economyRows: 31,
-    businessRows: 4,
+    premiumEconomyRows: 2,
+    economyRows: 10,
+    ecoEconomyRows: 24,
     seatsPerRow: 'A, B, C, D, E, F',
-    rangeKm: 7400,
-    speedKmh: 876,
+    rangeKm: 6500,
+    speedKmh: 870,
     wingspan: 35.8,
     length: 44.5,
     engine: 'CFM LEAP-1A32 Yüksek Baypaslı Sessiz TurboFan',
     imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
     cabinImageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80',
-    features: ['Uydu Bağlantılı Hızlı Wi-Fi', 'Kişisel 4K Dokunmatik Ekran', 'USB-C Hızlı Şarj', 'HEPA %99.97 Filtreleme', 'Mood LED Aydınlatma'],
-    desc: 'Yüksek yolcu kapasitesi ve düşük karbon salınımıyla filonun en verimli dar gövdeli amiral gemisi.',
-    descEn: 'Our most fuel-efficient narrow-body flagship offering high capacity and low carbon emissions.'
+    features: [
+      '3 Kabin Sınıfı (12 Premium Economy / 60 Economy / 144 Eco Economy)',
+      '3–3 Tek Koridor Yalın Dar Gövde Yerleşimi',
+      'Premium Economy 33–34 inç Geniş Diz Mesafesi',
+      'USB-C Hızlı Şarj',
+      'HEPA %99.97 Filtreleme',
+      'Mood LED Aydınlatma'
+    ],
+    desc: 'SAW, DXB ve JED hatlarında haftada 6 gidiş-dönüş icra eden 216 koltuklu yüksek verimli dar gövde uçağı.',
+    descEn: 'High-efficiency 216-seat narrow-body jet operating 6 weekly round-trips on SAW, DXB & JED.'
   },
   {
-    name: 'Boeing 787-9 Dreamliner',
-    model: 'Boeing 787-9 Dreamliner',
-    manufacturer: 'Boeing',
-    type: 'Geniş Gövde (Wide-Body)',
-    economyRows: 32,
-    businessRows: 6,
-    seatsPerRow: 'A, B, C, D, E, F',
-    rangeKm: 14140,
-    speedKmh: 903,
-    wingspan: 60.1,
-    length: 62.8,
-    engine: 'General Electric GEnx-1B Yüksek İtişli Kompozit Motor',
-    imageUrl: 'https://images.unsplash.com/photo-1520437358207-323b43b50729?auto=format&fit=crop&w=1200&q=80',
-    cabinImageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80',
-    features: ['180° Tam Yatar (Lie-Flat) Business Süitler', 'Düğmeyle Karartılan Elektronik Pencereler', 'Yüksek Kabin Nemi & Jetlag Azaltıcı Basınç', '13.3 inç 4K Ultra HD Ekran', 'Yüksek Hızlı Ka-Band Wi-Fi'],
-    desc: 'Kıtalararası uzun menzilli uçuşlarda kompozit gövdesi ve yüksek kabin nemiyle jetlag etkisini minimuma indiren rüya uçak.',
-    descEn: 'Dreamliner with composite body and optimized cabin pressure for ultimate long-haul comfort.'
-  },
-  {
-    name: 'Airbus A350-900 XWB',
-    model: 'Airbus A350-900 XWB',
+    name: 'Airbus A321LR (204 Koltuk)',
+    model: 'Airbus A321LR',
     manufacturer: 'Airbus',
-    type: 'Geniş Gövde (Wide-Body)',
-    economyRows: 34,
-    businessRows: 6,
+    type: 'Dar Gövde (Narrow-Body • Long Range)',
+    premiumEconomyRows: 2,
+    economyRows: 9,
+    ecoEconomyRows: 23,
     seatsPerRow: 'A, B, C, D, E, F',
-    rangeKm: 15000,
-    speedKmh: 910,
-    wingspan: 64.75,
-    length: 66.8,
-    engine: 'Rolls-Royce Trent XWB Sessiz Dev Motor',
-    imageUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=80',
-    cabinImageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80',
-    features: ['Ekstra Geniş Kabin (XWB)', '180° Lie-Flat Business Yatak', '3-4 Dakikada Bir %100 Temizlenen Kabin Havası', '4K Eğlence Ekranları & Bluetooth Ses', 'Ultra Sessiz Uçuş Deneyimi'],
-    desc: 'Havacılığın en sessiz geniş gövdeli kabinine sahip, Rolls-Royce motorlu ultra uzun menzil devi.',
-    descEn: 'Ultra-long range wide-body aircraft with the quietest twin-aisle cabin in modern aviation.'
-  },
-  {
-    name: 'Boeing 737 MAX 8',
-    model: 'Boeing 737 MAX 8',
-    manufacturer: 'Boeing',
-    type: 'Dar Gövde (Narrow-Body)',
-    economyRows: 27,
-    businessRows: 4,
-    seatsPerRow: 'A, B, C, D, E, F',
-    rangeKm: 6570,
-    speedKmh: 840,
-    wingspan: 35.9,
-    length: 39.5,
-    engine: 'CFM LEAP-1B Çift Kademeli Çevre Dostu Motor',
+    rangeKm: 7400,
+    speedKmh: 876,
+    wingspan: 35.8,
+    length: 44.5,
+    engine: 'CFM LEAP-1A33 Long Range TurboFan + 3 İlave Yakıt Tankı',
     imageUrl: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1200&q=80',
     cabinImageUrl: 'https://images.unsplash.com/photo-1542296332-2e4473faf563?auto=format&fit=crop&w=1200&q=80',
-    features: ['Gelişmiş Winglet Teknolojisi', 'Boeing Sky Interior Gökyüzü Işıklandırması', 'Genişletilmiş Baş Üstü Dolaplar', 'USB-C Hızlı Şarj', 'HEPA Hava Filtresi'],
-    desc: 'Gelişmiş winglet tasarımı ve yeni LEAP motorlarıyla yüksek yakıt tasarrufu sağlayan modern bölgesel uçak.',
-    descEn: 'Modern regional airliner with advanced winglets and LEAP engines for exceptional fuel economy.'
+    features: [
+      '3 Kabin Sınıfı (12 Premium Economy / 54 Economy / 138 Eco Economy)',
+      '7.400 km Uzun Menzil Kapasitesi',
+      '33–34 inç Premium Economy & 31 inç Economy Diz Mesafesi',
+      'Uydu Bağlantılı Wi-Fi & Kabin İçi Eğlence',
+      'USB-C 60W Şarj & HEPA Hava Filtresi'
+    ],
+    desc: 'HND, CDG ve STN uzun menzil hatlarında görev yapan 204 koltuklu uzun menzilli dar gövde uçağı.',
+    descEn: 'Long-range 204-seat narrow-body aircraft serving HND, CDG & STN routes.'
   }
 ];
 
@@ -191,10 +168,9 @@ const COMMON_AIRCRAFT_FEATURES = [
   'Uydu Bağlantılı Hızlı Wi-Fi',
   'Kişisel 4K Dokunmatik Ekran',
   'USB-A & Type-C 60W Hızlı Şarj',
-  '180° Tam Yatar (Lie-Flat) Business Koltuklar',
+  '33–34 inç Premium Ekonomi Geniş Diz Mesafesi',
   'HEPA %99.97 Tıbbi Sınıf Hava Filtresi',
   'Ekstra Akustik Yalıtım & Sessiz Kabin',
-  'Elektronik Karartmalı Akıllı Pencereler',
   'Mood LED Dinamik Kabin Aydınlatması',
   'Genişletilmiş Baş Üstü Bagaj Dolapları',
   'Gürültü Önleyici Kulaklık Desteği',
@@ -305,41 +281,43 @@ export const AdminDashboard: React.FC = () => {
   const [selectedBookingModal, setSelectedBookingModal] = useState<Booking | null>(null);
 
   // New Aircraft Form states
-  const [acModel, setAcModel] = useState('Airbus A321-200neo');
-  const [acReg, setAcReg] = useState('TC-RML');
+  const [acModel, setAcModel] = useState('Airbus A321neo');
+  const [acReg, setAcReg] = useState('TC-ALP');
   const [acManufacturer, setAcManufacturer] = useState('Airbus');
   const [acType, setAcType] = useState('Dar Gövde (Narrow-Body)');
-  const [acEconomyRows, setAcEconomyRows] = useState(31);
-  const [acBusinessRows, setAcBusinessRows] = useState(4);
+  const [acPremiumEconomyRows, setAcPremiumEconomyRows] = useState(2);
+  const [acEconomyRows, setAcEconomyRows] = useState(10);
+  const [acEcoEconomyRows, setAcEcoEconomyRows] = useState(24);
   const [acSeatsPerRow, setAcSeatsPerRow] = useState('A, B, C, D, E, F');
   const [acImageUrl, setAcImageUrl] = useState('https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80');
   const [acCabinImageUrl, setAcCabinImageUrl] = useState('https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80');
-  const [acRangeKm, setAcRangeKm] = useState(7400);
-  const [acCruiseSpeed, setAcCruiseSpeed] = useState(876);
+  const [acRangeKm, setAcRangeKm] = useState(6500);
+  const [acCruiseSpeed, setAcCruiseSpeed] = useState(870);
   const [acWingspan, setAcWingspan] = useState(35.8);
   const [acLength, setAcLength] = useState(44.5);
   const [acEngineType, setAcEngineType] = useState('CFM LEAP-1A32 Yüksek Baypaslı Sessiz TurboFan');
   const [acFeatures, setAcFeatures] = useState<string[]>([
-    'Uydu Bağlantılı Hızlı Wi-Fi',
-    'Kişisel 4K Dokunmatik Ekran',
+    '3 Kabin Sınıfı (12 Premium Economy / 60 Economy / 144 Eco Economy)',
+    '3–3 Tek Koridor Yalın Dar Gövde Yerleşimi',
     'USB-A & Type-C 60W Hızlı Şarj',
     'HEPA %99.97 Tıbbi Sınıf Hava Filtresi',
     'Ekstra Akustik Yalıtım & Sessiz Kabin'
   ]);
   const [acCustomFeature, setAcCustomFeature] = useState('');
-  const [acDesc, setAcDesc] = useState('Yüksek yolcu kapasitesi ve düşük yakıt tüketimiyle filomuzun amiral gemisi.');
-  const [acDescEn, setAcDescEn] = useState('Our flagship narrow-body aircraft offering high passenger capacity and superior efficiency.');
+  const [acDesc, setAcDesc] = useState('SAW, DXB ve JED hatlarında görev yapan 216 koltuklu dar gövde uçağımız.');
+  const [acDescEn, setAcDescEn] = useState('Our 216-seat narrow-body aircraft serving SAW, DXB & JED routes.');
   const [editingNewsItem, setEditingNewsItem] = useState<NewsItem | null>(null);
 
   // New Flight Form state
   const [newFlightNumber, setNewFlightNumber] = useState('ALP-707');
-  const [newOriginIata, setNewOriginIata] = useState('IST');
-  const [newDestIata, setNewDestIata] = useState('DXB');
+  const [newOriginIata, setNewOriginIata] = useState('ALA');
+  const [newDestIata, setNewDestIata] = useState('SAW');
   const [newAircraftId, setNewAircraftId] = useState(aircrafts[0]?.id || 'ac-1');
   const [newDepDate, setNewDepDate] = useState(`${getFutureDateString(1)}T09:00`);
   const [newArrDate, setNewArrDate] = useState(`${getFutureDateString(1)}T13:30`);
-  const [newEconomyPrice, setNewEconomyPrice] = useState(3800);
-  const [newBusinessPrice, setNewBusinessPrice] = useState(8900);
+  const [newEcoEconomyPrice, setNewEcoEconomyPrice] = useState(2590);
+  const [newEconomyPrice, setNewEconomyPrice] = useState(3290);
+  const [newPremiumEconomyPrice, setNewPremiumEconomyPrice] = useState(4890);
 
   // New Airport Form state
   const [newIata, setNewIata] = useState('ESB');
@@ -574,9 +552,10 @@ export const AdminDashboard: React.FC = () => {
       departureTime: newDepDate + ':00',
       arrivalTime: newArrDate + ':00',
       durationMinutes: durationMins,
+      priceEcoEconomy: Number(newEcoEconomyPrice),
       priceEconomy: Number(newEconomyPrice),
-      priceBusiness: Number(newBusinessPrice),
-      baggageAllowanceKg: 25,
+      pricePremiumEconomy: Number(newPremiumEconomyPrice),
+      baggageAllowanceKg: 20,
       operationalStatus: 'Scheduled',
       bookingStatus: 'open'
     });
@@ -606,8 +585,9 @@ export const AdminDashboard: React.FC = () => {
     setAcModel(tpl.model);
     setAcManufacturer(tpl.manufacturer);
     setAcType(tpl.type);
+    setAcPremiumEconomyRows(tpl.premiumEconomyRows);
     setAcEconomyRows(tpl.economyRows);
-    setAcBusinessRows(tpl.businessRows);
+    setAcEcoEconomyRows(tpl.ecoEconomyRows);
     setAcSeatsPerRow(tpl.seatsPerRow);
     setAcRangeKm(tpl.rangeKm);
     setAcCruiseSpeed(tpl.speedKmh);
@@ -646,7 +626,7 @@ export const AdminDashboard: React.FC = () => {
       .filter(Boolean);
 
     const seatsCount = cleanLetters.length || 6;
-    const computedTotal = (Number(acEconomyRows) + Number(acBusinessRows)) * seatsCount;
+    const computedTotal = (Number(acPremiumEconomyRows) + Number(acEconomyRows) + Number(acEcoEconomyRows)) * seatsCount;
 
     if (editingAircraft) {
       updateAircraft(editingAircraft.id, {
@@ -655,8 +635,9 @@ export const AdminDashboard: React.FC = () => {
         manufacturer: acManufacturer,
         aircraftType: acType,
         totalCapacity: computedTotal,
+        premiumEconomyRows: Number(acPremiumEconomyRows),
         economyRows: Number(acEconomyRows),
-        businessRows: Number(acBusinessRows),
+        ecoEconomyRows: Number(acEcoEconomyRows),
         seatsPerRow: cleanLetters,
         imageUrl: acImageUrl,
         cabinImageUrl: acCabinImageUrl,
@@ -678,8 +659,9 @@ export const AdminDashboard: React.FC = () => {
         manufacturer: acManufacturer,
         aircraftType: acType,
         totalCapacity: computedTotal,
+        premiumEconomyRows: Number(acPremiumEconomyRows),
         economyRows: Number(acEconomyRows),
-        businessRows: Number(acBusinessRows),
+        ecoEconomyRows: Number(acEcoEconomyRows),
         seatsPerRow: cleanLetters,
         isActive: true,
         imageUrl: acImageUrl,
@@ -705,15 +687,16 @@ export const AdminDashboard: React.FC = () => {
     setAcReg(ac.registrationNumber);
     setAcManufacturer(ac.manufacturer);
     setAcType(ac.aircraftType || 'Dar Gövde (Narrow-Body)');
-    setAcEconomyRows(ac.economyRows);
-    setAcBusinessRows(ac.businessRows);
+    setAcPremiumEconomyRows(ac.premiumEconomyRows ?? 2);
+    setAcEconomyRows(ac.economyRows ?? 10);
+    setAcEcoEconomyRows(ac.ecoEconomyRows ?? 24);
     setAcSeatsPerRow(ac.seatsPerRow.join(', '));
     setAcImageUrl(ac.imageUrl || '');
     setAcCabinImageUrl(ac.cabinImageUrl || '');
     setAcRangeKm(ac.rangeKm || 6500);
-    setAcCruiseSpeed(ac.cruiseSpeedKmh || 850);
+    setAcCruiseSpeed(ac.cruiseSpeedKmh || 870);
     setAcWingspan(ac.wingspanM || 35.8);
-    setAcLength(ac.lengthM || 37.5);
+    setAcLength(ac.lengthM || 44.5);
     setAcEngineType(ac.engineType || '');
     setAcFeatures(ac.features || []);
     setAcDesc(ac.description || '');
@@ -723,12 +706,13 @@ export const AdminDashboard: React.FC = () => {
 
   const handleOpenNewAircraftModal = () => {
     setEditingAircraft(null);
-    setAcModel('Airbus A321-200neo');
-    setAcReg(`TC-R${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}`);
+    setAcModel('Airbus A321neo');
+    setAcReg(`TC-A${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}`);
     setAcManufacturer('Airbus');
     setAcType('Dar Gövde (Narrow-Body)');
-    setAcEconomyRows(31);
-    setAcBusinessRows(4);
+    setAcPremiumEconomyRows(2);
+    setAcEconomyRows(10);
+    setAcEcoEconomyRows(24);
     setAcSeatsPerRow('A, B, C, D, E, F');
     setAcImageUrl('https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80');
     setAcCabinImageUrl('https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80');
@@ -2046,9 +2030,9 @@ export const AdminDashboard: React.FC = () => {
                       <span>Arama Kutusu Canlı Önizleme (Şeffaf Görünüm)</span>
                     </div>
                     <div className="flex items-center justify-center gap-2 mt-2 text-[10px] text-slate-700 font-bold">
-                      <span className="px-2.5 py-1 bg-white/80 rounded-lg border border-slate-200/60 shadow-2xs">İstanbul (IST)</span>
+                      <span className="px-2.5 py-1 bg-white/80 rounded-lg border border-slate-200/60 shadow-2xs">Almatı (ALA)</span>
                       <span className="text-brand-navy">➔</span>
-                      <span className="px-2.5 py-1 bg-white/80 rounded-lg border border-slate-200/60 shadow-2xs">Londra (LHR)</span>
+                      <span className="px-2.5 py-1 bg-white/80 rounded-lg border border-slate-200/60 shadow-2xs">İstanbul (SAW)</span>
                       <span className="px-3 py-1 bg-brand-blue text-white rounded-lg shadow-2xs">Uçuş Ara</span>
                     </div>
                   </div>
@@ -2233,9 +2217,9 @@ export const AdminDashboard: React.FC = () => {
             {/* Destinations Prices Editor */}
             <div className="bg-white p-6 rounded-2xl border border-brand-border shadow-subtle space-y-4">
               <h4 className="font-heading font-bold text-base text-brand-navy">
-                Popüler Destinasyonlar Görsel ve Fiyat Ayarları
+                Popüler Destinasyonlar Görsel ve Fiyat Ayarları (6 Destinasyon)
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {destinations.map((dest) => (
                   <div key={dest.id} className="p-3 rounded-xl border border-slate-200 space-y-2 text-xs">
                     <div className="h-24 rounded-lg overflow-hidden bg-slate-100">
@@ -2274,41 +2258,43 @@ export const AdminDashboard: React.FC = () => {
             flightNumber: 'ALP-101',
             routeId: 'rt-sample',
             originAirport: airports[0] || {
-              id: 'ap-1',
-              iataCode: 'IST',
-              icaoCode: 'LTFM',
-              name: 'İstanbul Havalimanı',
-              city: 'İstanbul',
-              cityEn: 'Istanbul',
+              id: 'apt-ala',
+              iataCode: 'ALA',
+              icaoCode: 'UAAA',
+              name: 'Almatı Uluslararası Havalimanı',
+              city: 'Almatı (Ana Hub)',
+              cityEn: 'Almaty (Main Hub)',
+              country: 'Kazakistan',
+              countryEn: 'Kazakhstan',
+              timezone: 'Asia/Almaty',
+              isActive: true
+            },
+            destinationAirport: airports[1] || {
+              id: 'apt-saw',
+              iataCode: 'SAW',
+              icaoCode: 'LTFJ',
+              name: 'Sabiha Gökçen Uluslararası Havalimanı',
+              city: 'İstanbul Sabiha Gökçen',
+              cityEn: 'Istanbul Sabiha Gokcen',
               country: 'Türkiye',
               countryEn: 'Turkey',
               timezone: 'Europe/Istanbul',
               isActive: true
             },
-            destinationAirport: airports[2] || {
-              id: 'ap-3',
-              iataCode: 'LHR',
-              icaoCode: 'EGLL',
-              name: 'Heathrow Airport',
-              city: 'Londra',
-              cityEn: 'London',
-              country: 'Birleşik Krallık',
-              countryEn: 'United Kingdom',
-              timezone: 'Europe/London',
-              isActive: true
-            },
             aircraftId: 'ac-1',
-            aircraftModel: 'Airbus A320-200neo',
-            departureTime: `${getFutureDateString(1)}T10:30:00`,
-            arrivalTime: `${getFutureDateString(1)}T12:45:00`,
-            durationMinutes: 255,
-            priceEconomy: 2999,
-            priceBusiness: 7499,
-            baggageAllowanceKg: 25,
+            aircraftModel: 'Airbus A321neo',
+            departureTime: `${getFutureDateString(1)}T08:30:00`,
+            arrivalTime: `${getFutureDateString(1)}T11:50:00`,
+            durationMinutes: 350,
+            priceEcoEconomy: 2590,
+            priceEconomy: 3290,
+            pricePremiumEconomy: 4890,
+            baggageAllowanceKg: 20,
             operationalStatus: 'Scheduled',
             bookingStatus: 'open',
-            availableEconomySeats: 156,
-            availableBusinessSeats: 24
+            availableEcoEconomySeats: 144,
+            availableEconomySeats: 60,
+            availablePremiumEconomySeats: 12
           };
 
           const activeBooking = bookings[0];
@@ -2318,9 +2304,9 @@ export const AdminDashboard: React.FC = () => {
 
           const samplePassenger: Passenger = activeBooking?.passengers?.[0] || {
             id: 'p-sample-1',
-            firstName: 'RÜMEYSA',
-            lastName: 'GÖÇÜK',
-            gender: 'F',
+            firstName: 'MUSTAFA',
+            lastName: 'GOCUK',
+            gender: 'M',
             dateOfBirth: '2001-05-15',
             passengerType: 'adult',
             nationality: 'TR',
@@ -2419,7 +2405,7 @@ export const AdminDashboard: React.FC = () => {
                     ...samplePassenger,
                     id: 'p-sample-child',
                     firstName: 'DENİZ',
-                    lastName: 'YILMAZ',
+                    lastName: 'GOCUK',
                     dateOfBirth: '2018-06-15',
                     passengerType: 'child',
                     selectedSeat: '11C'
@@ -3464,7 +3450,7 @@ export const AdminDashboard: React.FC = () => {
                     type="text"
                     value={bookingSearch}
                     onChange={(e) => setBookingSearch(e.target.value)}
-                    placeholder="PNR, Yolcu Adı, Koltuk No, Uçuş Kodu (Örn: ALP-104), Nereye veya Nereden (Örn: Londra, IST)..."
+                    placeholder="PNR, Yolcu Adı, Koltuk No, Uçuş Kodu (Örn: ALP-101), Nereye veya Nereden (Örn: Paris, SAW, HND)..."
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-brand-blue focus:outline-hidden transition-colors"
                   />
                   {bookingSearch && (
@@ -3573,7 +3559,7 @@ export const AdminDashboard: React.FC = () => {
                                 <div className="flex items-center gap-2 font-bold text-xs">
                                   <div className="flex flex-col">
                                     <span className="text-brand-navy font-black text-sm">
-                                      {flight?.originAirport.iataCode || 'IST'}
+                                      {flight?.originAirport.iataCode || 'ALA'}
                                     </span>
                                     <span className="text-[10px] text-slate-500">
                                       {flight?.originAirport.city}
@@ -3587,7 +3573,7 @@ export const AdminDashboard: React.FC = () => {
 
                                   <div className="flex flex-col">
                                     <span className="text-brand-blue font-black text-sm">
-                                      {flight?.destinationAirport.iataCode || 'LHR'}
+                                      {flight?.destinationAirport.iataCode || 'SAW'}
                                     </span>
                                     <span className="text-[10px] text-brand-navy font-bold">
                                       {flight?.destinationAirport.city}
@@ -3934,7 +3920,9 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                       <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
                         <span className="text-[10px] font-bold text-slate-400 uppercase">Kabin Düzeni</span>
-                        <span className="font-extrabold text-brand-navy">{ac.businessRows}B + {ac.economyRows}E</span>
+                        <span className="font-extrabold text-brand-navy text-[11px]">
+                          {(ac.premiumEconomyRows ?? 2) * 6}P + {(ac.economyRows ?? 10) * 6}E + {(ac.ecoEconomyRows ?? 24) * 6}Eco
+                        </span>
                       </div>
                     </div>
 
@@ -4224,7 +4212,17 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-brand-muted block mb-1">Eco Ekonomi (₺)</label>
+                  <input
+                    type="number"
+                    required
+                    value={newEcoEconomyPrice}
+                    onChange={(e) => setNewEcoEconomyPrice(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+                  />
+                </div>
                 <div>
                   <label className="text-xs font-bold text-brand-muted block mb-1">Ekonomi Fiyat (₺)</label>
                   <input
@@ -4236,12 +4234,12 @@ export const AdminDashboard: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-brand-muted block mb-1">Business Fiyat (₺)</label>
+                  <label className="text-xs font-bold text-brand-muted block mb-1">Premium Ekonomi (₺)</label>
                   <input
                     type="number"
                     required
-                    value={newBusinessPrice}
-                    onChange={(e) => setNewBusinessPrice(Number(e.target.value))}
+                    value={newPremiumEconomyPrice}
+                    onChange={(e) => setNewPremiumEconomyPrice(Number(e.target.value))}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
                   />
                 </div>
@@ -4830,29 +4828,42 @@ export const AdminDashboard: React.FC = () => {
                   <Maximize2 className="w-3.5 h-3.5 text-brand-blue" />
                   <span>4. Kabin Düzeni ve Koltuk Kapasitesi</span>
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-center">
                   <div>
                     <label className="text-[11px] font-bold text-brand-muted uppercase block mb-1">
-                      Business Sıra Sayısı
+                      Premium Eko Sıra
                     </label>
                     <input
                       type="number"
                       min={0}
-                      value={acBusinessRows}
-                      onChange={(e) => setAcBusinessRows(Number(e.target.value))}
+                      value={acPremiumEconomyRows}
+                      onChange={(e) => setAcPremiumEconomyRows(Number(e.target.value))}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
                     />
                   </div>
 
                   <div>
                     <label className="text-[11px] font-bold text-brand-muted uppercase block mb-1">
-                      Ekonomi Sıra Sayısı
+                      Ekonomi Sıra
                     </label>
                     <input
                       type="number"
                       min={1}
                       value={acEconomyRows}
                       onChange={(e) => setAcEconomyRows(Number(e.target.value))}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-brand-muted uppercase block mb-1">
+                      Eco Ekonomi Sıra
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={acEcoEconomyRows}
+                      onChange={(e) => setAcEcoEconomyRows(Number(e.target.value))}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
                     />
                   </div>
@@ -4873,7 +4884,7 @@ export const AdminDashboard: React.FC = () => {
                   <div className="p-3 bg-blue-50/80 rounded-2xl border border-blue-200 text-center">
                     <span className="text-[10px] font-bold text-brand-blue uppercase block">Toplam Kapasite</span>
                     <span className="text-lg font-black text-brand-navy">
-                      {(Number(acEconomyRows) + Number(acBusinessRows)) * (acSeatsPerRow.split(',').filter(Boolean).length || 6)} Yolcu
+                      {(Number(acPremiumEconomyRows) + Number(acEconomyRows) + Number(acEcoEconomyRows)) * (acSeatsPerRow.split(',').filter(Boolean).length || 6)} Yolcu
                     </span>
                   </div>
                 </div>

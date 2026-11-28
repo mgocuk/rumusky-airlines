@@ -155,16 +155,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
 
   const fields = formatTicketDisplayFields(booking, flight, ticket);
 
-  const passengerFontSizeCqw =
-    fields.passengerName.length > 22
-      ? 0.9
-      : fields.passengerName.length > 16
-        ? 1.05
-        : fields.passengerName.length > 12
-          ? 1.18
-          : 1.32;
-
-  const childTopFieldFontSizeCqw = (text: string) =>
+  const topFieldFontSizeCqw = (text: string) =>
     text.length > 24 ? 1.55 : text.length > 18 ? 1.8 : 2.05;
 
   const fieldTypography: React.CSSProperties = {
@@ -237,7 +228,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
                 left: '48.8%',
                 top: '27.8%',
                 maxWidth: '30%',
-                fontSize: `${childTopFieldFontSizeCqw(fields.passengerName)}cqw`
+                fontSize: `${topFieldFontSizeCqw(fields.passengerName)}cqw`
               }}
               title={fields.passengerName}
             >
@@ -252,7 +243,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
                 left: '48.8%',
                 top: '41.5%',
                 maxWidth: '30%',
-                fontSize: `${childTopFieldFontSizeCqw(fields.fromText)}cqw`
+                fontSize: `${topFieldFontSizeCqw(fields.fromText)}cqw`
               }}
             >
               {fields.fromText}
@@ -266,7 +257,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
                 left: '48.8%',
                 top: '54.6%',
                 maxWidth: '30%',
-                fontSize: `${childTopFieldFontSizeCqw(fields.toText)}cqw`
+                fontSize: `${topFieldFontSizeCqw(fields.toText)}cqw`
               }}
             >
               {fields.toText}
@@ -335,120 +326,120 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           style={{ containerType: 'inline-size' }}
         >
           <img
-            src="/tickets/souvenir-ticket-template.png"
+            src="/tickets/souvenir-ticket-template.png?v=2"
             alt="Hatıra Biniş Kartı"
             className="w-full h-full object-contain block pointer-events-none"
             draggable={false}
           />
 
-          {/* FROM value */}
+          {/* Passenger value */}
           <div
             className="absolute font-bold uppercase tracking-wide whitespace-nowrap overflow-hidden text-ellipsis"
             style={{
               ...fieldTypography,
-              left: '40.3%',
-              top: '28.2%',
-              maxWidth: '37.5%',
-              fontSize: fields.fromText.length > 22 ? '1.95cqw' : '2.32cqw'
-            }}
-          >
-            {fields.fromText}
-          </div>
-
-          {/* TO value */}
-          <div
-            className="absolute font-bold uppercase tracking-wide whitespace-nowrap overflow-hidden text-ellipsis"
-            style={{
-              ...fieldTypography,
-              left: '40.3%',
-              top: '42.9%',
-              maxWidth: '37.5%',
-              fontSize: fields.toText.length > 22 ? '1.95cqw' : '2.32cqw'
-            }}
-          >
-            {fields.toText}
-          </div>
-
-          {/* FLIGHT value */}
-          <div
-            className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
-            style={{
-              ...fieldTypography,
-              left: '41.1%',
-              top: '60.8%',
-              maxWidth: '8.8%',
-              fontSize: '1.62cqw'
-            }}
-          >
-            {fields.flightNo}
-          </div>
-
-          {/* DATE value */}
-          <div
-            className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
-            style={{
-              ...fieldTypography,
-              left: '53.6%',
-              top: '60.8%',
-              maxWidth: '10.6%',
-              fontSize: '1.62cqw'
-            }}
-          >
-            {fields.formattedDate}
-          </div>
-
-          {/* GATE value */}
-          <div
-            className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
-            style={{
-              ...fieldTypography,
-              left: '68.5%',
-              top: '60.8%',
-              maxWidth: '11%',
-              fontSize: '1.62cqw'
-            }}
-          >
-            {fields.gateCode}
-          </div>
-
-          {/* PASSENGER value */}
-          <div
-            className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
-            style={{
-              ...fieldTypography,
-              left: '36.3%',
-              top: '74.1%',
-              maxWidth: '13.4%',
-              fontSize: `${passengerFontSizeCqw}cqw`
+              left: '48.8%',
+              top: '23.0%',
+              maxWidth: '30.5%',
+              fontSize: `${topFieldFontSizeCqw(fields.passengerName)}cqw`
             }}
             title={fields.passengerName}
           >
             {fields.passengerName}
           </div>
 
-          {/* TIME value */}
+          {/* From value */}
+          <div
+            className="absolute font-bold uppercase tracking-wide whitespace-nowrap overflow-hidden text-ellipsis"
+            style={{
+              ...fieldTypography,
+              left: '48.8%',
+              top: '37.0%',
+              maxWidth: '30.5%',
+              fontSize: `${topFieldFontSizeCqw(fields.fromText)}cqw`
+            }}
+          >
+            {fields.fromText}
+          </div>
+
+          {/* To value */}
+          <div
+            className="absolute font-bold uppercase tracking-wide whitespace-nowrap overflow-hidden text-ellipsis"
+            style={{
+              ...fieldTypography,
+              left: '48.8%',
+              top: '50.7%',
+              maxWidth: '30.5%',
+              fontSize: `${topFieldFontSizeCqw(fields.toText)}cqw`
+            }}
+          >
+            {fields.toText}
+          </div>
+
+          {/* Flight value */}
           <div
             className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
             style={{
               ...fieldTypography,
-              left: '53.6%',
-              top: '69.3%',
-              maxWidth: '12%',
-              fontSize: '1.62cqw'
+              left: '38.3%',
+              top: '72.4%',
+              maxWidth: '7.1%',
+              fontSize: '1.38cqw'
+            }}
+          >
+            {fields.flightNo}
+          </div>
+
+          {/* Date value */}
+          <div
+            className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
+            style={{
+              ...fieldTypography,
+              left: '48.5%',
+              top: '72.4%',
+              maxWidth: '8.2%',
+              fontSize: '1.35cqw'
+            }}
+          >
+            {fields.formattedDate}
+          </div>
+
+          {/* Time value */}
+          <div
+            className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
+            style={{
+              ...fieldTypography,
+              left: '59.7%',
+              top: '72.4%',
+              maxWidth: '5.2%',
+              fontSize: '1.40cqw'
             }}
           >
             {fields.depTime}
           </div>
 
-          {/* SEAT value */}
+          {/* Gate value */}
           <div
             className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
             style={{
               ...fieldTypography,
-              left: '41.1%',
-              top: '77.4%',
-              maxWidth: '8.8%',
-              fontSize: '1.68cqw'
+              left: '68.2%',
+              top: '72.4%',
+              maxWidth: '4.8%',
+              fontSize: '1.40cqw'
+            }}
+          >
+            {fields.gateCode}
+          </div>
+
+          {/* Seat value */}
+          <div
+            className="absolute font-bold uppercase tracking-wide whitespace-nowrap"
+            style={{
+              ...fieldTypography,
+              left: '76.5%',
+              top: '72.4%',
+              maxWidth: '4.2%',
+              fontSize: '1.42cqw'
             }}
           >
             {fields.seatLabel}

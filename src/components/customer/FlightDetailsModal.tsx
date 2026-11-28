@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { getFlightPriceByCabin } from '../../utils/seatGenerator';
 import {
   X,
   Plane,
@@ -168,6 +169,47 @@ export const FlightDetailsModal: React.FC = () => {
           </div>
         </div>
 
+        {/* 3 Cabin Classes Comparison (Eco Economy, Economy, Premium Economy) */}
+        <div className="mb-6">
+          <h4 className="font-heading font-bold text-sm text-brand-navy mb-3">
+            {language === 'en' ? '3 Cabin Classes & Packages' : '3 Kabin Sınıfı ve Hizmet Paketleri'}
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-brand-navy uppercase text-[11px]">Eco Ekonomi</span>
+                <span className="font-extrabold text-brand-navy">{getFlightPriceByCabin(f, 'eco_economy').toLocaleString('tr-TR')} ₺</span>
+              </div>
+              <div className="text-[11px] font-bold text-slate-700">28–29 inç pitch • En düşük fiyat</div>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                Kişisel eşya (8 kg); kayıtlı bagaj, koltuk seçimi ve ikram ilave ücretli.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-blue-50/60 border border-brand-blue/35 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-brand-blue uppercase text-[11px]">Ekonomi</span>
+                <span className="font-extrabold text-brand-navy">{getFlightPriceByCabin(f, 'economy').toLocaleString('tr-TR')} ₺</span>
+              </div>
+              <div className="text-[11px] font-bold text-brand-navy">31 inç pitch • Dengeli hizmet</div>
+              <p className="text-[11px] text-slate-600 leading-snug">
+                Kabin bagajı + 20 kg kayıtlı bagaj, standart koltuk seçimi ve temel esneklik.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#071628] border border-[#C49238]/60 text-white space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-[#ECC97E] uppercase text-[11px]">Premium Ekonomi</span>
+                <span className="font-extrabold text-white">{getFlightPriceByCabin(f, 'premium_economy').toLocaleString('tr-TR')} ₺</span>
+              </div>
+              <div className="text-[11px] font-bold text-[#F3DC99]">33–34 inç pitch • Öncelikli</div>
+              <p className="text-[11px] text-slate-300 leading-snug">
+                Ön sıra (Sıra 1–2), 30 kg bagaj, öncelikli biniş ve sıcak ikram paketi.
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Baggage & Cabin Rules */}
         <div className="mb-6">
           <h4 className="font-heading font-bold text-sm text-brand-navy mb-3">
@@ -176,11 +218,15 @@ export const FlightDetailsModal: React.FC = () => {
           <div className="space-y-2 text-xs text-slate-600">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-              <span>Kayıtlı Bagaj: <b>{f.baggageAllowanceKg} kg</b> ücretsiz hakkı</span>
+              <span><b>Eco Ekonomi:</b> Kişisel eşya (8 kg) dahil; kayıtlı bagaj ve koltuk seçimi opsiyoneldir.</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-              <span>Kabin El Bagajı: 1 parça (8 kg max, 55x40x23 cm) + 1 kişisel eşya</span>
+              <span><b>Ekonomi:</b> 20 kg kayıtlı bagaj + 8 kg kabin bagajı ücretsizdir.</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <span><b>Premium Ekonomi:</b> 30 kg kayıtlı bagaj + öncelikli biniş ve sıcak ikram dahildir.</span>
             </div>
           </div>
         </div>
@@ -192,18 +238,18 @@ export const FlightDetailsModal: React.FC = () => {
             <span>{t('modal_fare_rules')}</span>
           </h4>
           <ul className="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
-            <li>Uçuştan 12 saat öncesine kadar kesintisiz iade ve tarih değişikliği imkanı.</li>
+            <li>Uçuştan 24 saat öncesine kadar Ekonomi biletlerde yalnızca sınıf farkı ile değişiklik yapılır.</li>
+            <li>Premium Ekonomi biletlerde sınırsız ücretsiz tarih değişikliği hakkı mevcuttur.</li>
             <li>Uçuşa 12 saatten az kala %20 kesintili işlem yapılabilir.</li>
-            <li>Business sınıfta sınırsız ücretsiz tarih değişikliği hakkı mevcuttur.</li>
           </ul>
         </div>
 
         {/* Footer Actions */}
         <div className="flex items-center justify-between pt-4 border-t border-slate-100">
           <div>
-            <span className="text-[10px] text-brand-muted uppercase tracking-wider block">Başlangıç Fiyatı</span>
+            <span className="text-[10px] text-brand-muted uppercase tracking-wider block">Eco Ekonomi Başlangıç</span>
             <span className="text-2xl font-black font-heading text-brand-navy">
-              {f.priceEconomy.toLocaleString('tr-TR')} ₺
+              {getFlightPriceByCabin(f, 'eco_economy').toLocaleString('tr-TR')} ₺
             </span>
           </div>
 

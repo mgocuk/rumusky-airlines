@@ -83,9 +83,9 @@ export const INITIAL_SITE_CONTENT: SiteContentConfig = {
   ],
   announcementBanner: {
     enabled: true,
-    badge: 'YENİ SEFERLER',
-    text: 'Tokyo, Dubai ve Londra direkt seferlerimiz avantajlı tanıtım fiyatlarıyla satışa açıldı!',
-    textEn: 'Direct flights to Tokyo, Dubai, and London are now on sale with special introductory fares!'
+    badge: '6 ANA DESTİNASYON',
+    text: 'Almatı (ALA) hub çıkışlı Paris (CDG), Cidde (JED), Sabiha Gökçen (SAW), Dubai (DXB), Tokyo (HND) ve Londra (STN) seferleri satışta!',
+    textEn: 'Flights from Almaty (ALA) hub to Paris (CDG), Jeddah (JED), Istanbul SAW, Dubai (DXB), Tokyo (HND) & London (STN) are now on sale!'
   },
   footerDesc: 'Alpha Airline — Gökyüzündeki güvenli, konforlu ve ayrıcalıklı yolculuğunuz. Yolculuğunuz, Bizim Gökyüzümüz.',
   footerDescEn: 'Alpha Airline — Your safe, comfortable and privileged journey in the skies. Your Journey, Our Sky.',
@@ -121,12 +121,12 @@ export const INITIAL_INFO_PAGES: InfoPage[] = [
     summaryEn: 'Serving you with safety, modern aviation benchmarks, and supreme guest satisfaction.',
     content: `Alpha Airline, modern havacılık vizyonuyla kurulan, uluslararası güvenlik ve konfor standartlarını benimsemiş öncü bir hava yolu şirketidir. 
 
-Filomuzda yer alan genç, çevre dostu ve yeni nesil uçaklarımızla yolcularımıza güvenli, konforlu ve zamanında varış garantili seyahatler sunuyoruz. İstanbul merkezli operasyonlarımız; Avrupa, Orta Doğu ve Asya kıtalarındaki seçkin destinasyonlara kesintisiz uçuş köprüleri kurmaktadır.
+Filomuzda yer alan Airbus A321neo ve Airbus A321LR uçaklarımızla Eco Ekonomi, Ekonomi ve Premium Ekonomi kabin sınıflarında güvenli, konforlu ve zamanında varış garantili seyahatler sunuyoruz. Almatı (ALA) merkezli operasyonlarımız; İstanbul Sabiha Gökçen (SAW), Paris (CDG), Londra Stansted (STN), Dubai (DXB), Cidde (JED) ve Tokyo (HND) destinasyonlarına kesintisiz uçuş köprüleri kurmaktadır.
 
 Vizyonumuz: Gökyüzünde misafirlerimize kendilerini evlerinde hissettiren sıcak, profesyonel ve yenilikçi bir seyahat ekosistemi oluşturmaktır.`,
     contentEn: `Alpha Airline is a premier carrier built on modern aviation vision, embracing international standards of safety and comfort.
 
-With our young, eco-efficient, and next-generation fleet, we provide passengers with safe, comfortable, and punctual air travel. Our Istanbul-based flight operations seamlessly connect prime destinations across Europe, the Middle East, and Asia.
+With our Airbus A321neo and Airbus A321LR fleet featuring Eco Economy, Economy, and Premium Economy cabins, we provide passengers with safe, comfortable, and punctual air travel. Our Almaty (ALA) hub connects Paris (CDG), Jeddah (JED), Istanbul Sabiha Gokcen (SAW), Dubai (DXB), Tokyo (HND), and London Stansted (STN).
 
 Our Vision: To cultivate a warm, professional, and tech-forward journey ecosystem where our guests feel truly at home in the skies.`,
     lastUpdated: '2026-11-01'
@@ -221,7 +221,7 @@ Türkiye'den: 0850 800 78 69 (7/24 Ücretsiz Destek)
 Yurt Dışından: +90 212 900 78 69
 
 Havalimanı Bilet Satış Ofisleri:
-• İstanbul Havalimanı (IST) — Giden Yolcu Terminali Kapı 4
+• Almatı Uluslararası Havalimanı (ALA) — Ana Hub Terminali
 • Sabiha Gökçen Havalimanı (SAW) — Dış Hatlar Terminali Kontuar B-12`,
     contentEn: `Reach out to Alpha Airline anytime through our dedicated 24/7 channels:
 
@@ -235,7 +235,7 @@ Domestic (TR): 0850 800 78 69 (Toll-Free 24/7)
 International: +90 212 900 78 69
 
 Airport Ticket Desks:
-• Istanbul Airport (IST) — Departures Level Gate 4
+• Almaty International Airport (ALA) — Main Hub Terminal
 • Sabiha Gokcen Airport (SAW) — International Terminal Counter B-12`,
     contactEmail: 'iletisim@alphaairline.com',
     contactPhone: '+90 (850) 800 78 69',
@@ -257,13 +257,15 @@ Airport Ticket Desks:
     summaryEn: 'Cabin carry-on limits, checked luggage allowances, and prohibited items on all flights.',
     content: `Seyahatinizin sorunsuz ve rahat geçmesi için bagaj kurallarımızı inceleyebilirsiniz:
 
-1. Kabin El Bagajı (Ücretsiz):
-• Ekonomi Sınıfı: 1 parça el bagajı (en fazla 8 kg, 55x40x23 cm) + 1 adet küçük kişisel eşya (çanta veya laptop).
-• Business Sınıfı: 2 parça el bagajı (her biri en fazla 8 kg) + 1 adet kişisel eşya.
+1. Kabin El Bagajı & Kişisel Eşya:
+• Eco Ekonomi Sınıfı: 1 adet kişisel eşya (sırt/el çantası, 40x30x15 cm); kabin ve kayıtlı bagaj ilave ücretlidir.
+• Ekonomi Sınıfı: 1 parça kabin bagajı (en fazla 8 kg, 55x40x23 cm) + 1 kişisel eşya.
+• Premium Ekonomi Sınıfı: 1 parça kabin bagajı (8 kg) + öncelikli biniş ile hızlı kabin erişimi.
 
 2. Kayıtlı (Uçak Altı) Bagaj Hakkı:
+• Eco Ekonomi Sınıfı: Kayıtlı bagaj dahil değildir (isteğe bağlı eklenebilir).
 • Ekonomi Sınıfı: 20 kg ücretsiz kayıtlı bagaj.
-• Business Sınıfı: 30 kg ücretsiz kayıtlı bagaj.
+• Premium Ekonomi Sınıfı: 30 kg ücretsiz kayıtlı bagaj + öncelikli bagaj teslimi.
 
 3. Sıvı Kısıtlamaları:
 Kabin bagajınızdaki sıvılar, aerosoller ve jeller maksimum 100 ml hacimli kaplarda ve toplamı 1 litreyi geçmeyen şeffaf, kilitli poşet içinde taşınmalıdır.
@@ -272,13 +274,15 @@ Kabin bagajınızdaki sıvılar, aerosoller ve jeller maksimum 100 ml hacimli ka
 Rezervasyon adımı sırasında veya Havalimanında ek bagaj satın alabilirsiniz (+10 kg için 250 ₺ indirimli web tarifesi).`,
     contentEn: `Review our baggage policy for a seamless flight experience:
 
-1. Cabin Carry-on (Complimentary):
-• Economy Class: 1 piece (up to 8 kg, 55x40x23 cm) + 1 small personal item (handbag or laptop sleeve).
-• Business Class: 2 pieces (up to 8 kg each) + 1 small personal item.
+1. Cabin Carry-on & Personal Item:
+• Eco Economy: 1 small personal item (40x30x15 cm); cabin & checked baggage available as paid add-ons.
+• Economy Class: 1 cabin piece (up to 8 kg, 55x40x23 cm) + 1 personal item.
+• Premium Economy: 1 cabin piece (8 kg) + priority boarding access.
 
 2. Checked Baggage:
+• Eco Economy: Not included (optional paid add-on).
 • Economy Class: 20 kg included.
-• Business Class: 30 kg included.
+• Premium Economy: 30 kg included + priority baggage delivery.
 
 3. Liquids in Carry-on:
 All liquids, aerosols, and gels must be in containers up to 100 ml, placed inside a single 1-liter clear resealable plastic bag.
@@ -342,21 +346,19 @@ Traveling with carry-on only? Head straight through security to your gate. If yo
     content: `Alpha Airline uçaklarında her yolcumuzun konforu ön plandadır:
 
 Koltuk Seçeneklerimiz:
-• Standart Koltuklar: Ergonomik, ayarlanabilir baş destekli, ferah oturma alanı.
-• Cam Kenarı: Bulutların ve şehirlerin eşsiz manzarasını seyrederek yolculuk yapmak isteyenler için.
-• Koridor: Uçuş sırasında rahatça ayağa kalkmak ve koridor hareketliliği isteyenler için.
+• Eco Ekonomi Koltukları (28–29 inç pitch): En düşük başlangıç ücretiyle sunulan pratik koltuklar (isteğe bağlı ücretli koltuk seçimi).
+• Ekonomi Koltukları (31 inç pitch): Standart koltuk seçimi dahil, aile ve genel yolcular için dengeli konfor.
 • Ekstra Diz Mesafeli Koltuklar (Acil Çıkış): +20 cm ekstra bacak mesafesi ile maksimum rahatlık sağlar (Sivil Havacılık kuralları gereği acil çıkışta oturacak yolcuların 18 yaşından büyük ve acil durum talimatlarını uygulayabilecek durumda olması gerekir).
-• Business Sınıfı Koltuklar: Geniş deri koltuklar, tam yatış açısı ve kişisel alan konforu.
+• Premium Ekonomi Koltukları (Sıra 1–2, 33–34 inç pitch): Kabinin en ön sıralarında ekstra geniş diz mesafesi, öncelikli biniş ve sıcak ikram paketi.
 
 Rezervasyonunuz sırasında veya "Rezervasyonlarım" adımından istediğiniz koltuğu rezerve edebilirsiniz. Seçtiğiniz koltuk 10 dakika boyunca adınıza kilitlenir.`,
     contentEn: `Passenger comfort is engineered into every seat on Alpha Airline aircraft:
 
 Seat Categories:
-• Standard Seats: Ergonomic seating with adjustable headrests.
-• Window Seats: Perfect for gazing out at skies and city skylines.
-• Aisle Seats: Freedom of movement and swift disembarkation.
+• Eco Economy Seats (28–29 in pitch): Lowest base fare seating with optional paid seat selection.
+• Economy Seats (31 in pitch): Balanced 31-inch legroom with standard seat selection included.
 • Extra Legroom (Exit Rows): Up to +20 cm extra leg space. Due to aviation regulations, exit row occupants must be 18+ and capable of executing emergency instructions.
-• Business Class Suites: Premium leather seating, enhanced recline, and dedicated personal space.
+• Premium Economy Seats (Rows 1–2, 33–34 in pitch): Extra legroom at the front of the cabin, priority boarding, and meal package.
 
 Seats are temporarily locked for 10 minutes during your checkout session.`,
     lastUpdated: '2026-11-05'
@@ -487,12 +489,12 @@ Customer requests are typically answered within 15 minutes by our dedicated care
     titleEn: 'Ticket Rules & Fare Families',
     badge: 'Esnek Bilet',
     badgeEn: 'Flexible Travel',
-    summary: 'Ekonomi ve Business bilet sınıflarımızda geçerli tarih değişikliği, isim düzeltme ve açığa alma koşulları.',
-    summaryEn: 'Conditions for rebooking, date modifications, name corrections, and open tickets.',
+    summary: 'Eco Ekonomi, Ekonomi ve Premium Ekonomi bilet sınıflarımızda geçerli tarih değişikliği, isim düzeltme ve açığa alma koşulları.',
+    summaryEn: 'Conditions for rebooking, date modifications, name corrections, and open tickets across Eco Economy, Economy & Premium Economy.',
     content: `Bilet İşlemleri ve Değişiklik Politikası:
 
 1. Tarih ve Saat Değişiklikleri:
-• Uçuşa 24 saatten fazla süre varken: Ekonomi sınıfında yalnızca varsa bilet sınıf farkı alınır, ceza bedeli uygulanmaz. Business sınıfında değişiklik tamamen ücretsizdir.
+• Uçuşa 24 saatten fazla süre varken: Ekonomi sınıfında yalnızca varsa bilet sınıf farkı alınır. Premium Ekonomi sınıfında değişiklik tamamen ücretsizdir. Eco Ekonomi biletlerde standart değişiklik ücreti uygulanır.
 • Uçuşa 24 saat ile 3 saat arasında: Standart 250 ₺ işlem bedeli + ücret farkı uygulanır.
 • Uçuşa 3 saatten az süre kala: Değişiklik yapılamaz (No-Show kuralları geçerlidir).
 
@@ -504,7 +506,7 @@ Harf hatası içeren isim düzeltmeleri (en fazla 3 harfe kadar) çağrı merkez
     contentEn: `Ticket Modification & Fare Family Policies:
 
 1. Date and Time Modifications:
-• More than 24h before flight: Economy tickets can be changed with fare difference only (zero penalty). Business changes are 100% free.
+• More than 24h before flight: Economy tickets can be changed with fare difference only. Premium Economy changes are 100% free. Standard fee applies for Eco Economy.
 • 24h to 3h before flight: 250 ₺ change fee + fare difference.
 • Less than 3h: No changes allowed (No-Show terms apply).
 
@@ -550,7 +552,7 @@ Onaylanan iade tutarları 3 ila 7 iş günü içerisinde ödeme yaptığınız k
 Flights cancelled due to weather or operational conditions qualify for automatic 100% full refund with zero deductions.
 
 3. Refund Processing Time:
-Refund credits reflect on original payment cards within 3 to 7 business banking days.`,
+Refund credits reflect on original payment cards within 3 to 7 banking days.`,
     lastUpdated: '2026-11-06'
   },
 
@@ -674,8 +676,8 @@ export const INITIAL_NEWS: NewsItem[] = [
     titleEn: 'Alpha Airline Welcomes Next-Generation Airbus A321neo to Fleet',
     summary: 'Daha sessiz, %20 daha az yakıt tüketen ve geniş kabin konforu sunan yeni A321neo uçağımız sefere hazır.',
     summaryEn: 'Our new A321neo aircraft offering quieter flight, 20% lower fuel burn and extra cabin space is ready for service.',
-    content: 'Alpha Airline olarak filomuzu en yeni havacılık teknolojileriyle genişletmeye devam ediyoruz. Teslim aldığımız TC-ALP tescilli Airbus A321neo, yüksek hızlı uydu interneti ve geniş Business sınıfı koltuklarıyla yolcularımıza eşsiz bir seyahat deneyimi sunacak.',
-    contentEn: 'Alpha Airline continues to expand its fleet with cutting-edge aviation technologies. Our newly delivered Airbus A321neo registered TC-ALP features high-speed satellite Wi-Fi and spacious Business class seating.',
+    content: 'Alpha Airline olarak filomuzu en yeni havacılık teknolojileriyle genişletmeye devam ediyoruz. Teslim aldığımız TC-ALP tescilli Airbus A321neo (216 koltuk) ile TC-ALA ve TC-ALR tescilli Airbus A321LR (204 koltuk) uçaklarımız; Eco Ekonomi, Ekonomi ve Premium Ekonomi kabinleriyle konforlu seyahat deneyimi sunuyor.',
+    contentEn: 'Alpha Airline continues to expand its fleet with Airbus A321neo (216 seats) and Airbus A321LR (204 seats) featuring Eco Economy, Economy, and Premium Economy cabins.',
     imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
     category: 'Filo',
     publishedAt: '2026-11-05',
@@ -683,12 +685,12 @@ export const INITIAL_NEWS: NewsItem[] = [
   },
   {
     id: 'news-2',
-    title: 'Tokyo Haneda (HND) Direkt Uçuşlarımız Başladı',
-    titleEn: 'Direct Flights to Tokyo Haneda (HND) Officially Inaugurated',
-    summary: 'İstanbul ile Tokyo artık birbirine daha yakın! Haftada 4 frekans olarak icra edilen seferlerimiz satışta.',
-    summaryEn: 'Istanbul and Tokyo are now closer than ever! 4 weekly scheduled direct flights are now available.',
-    content: 'Uzak Doğu ağımızın en prestijli destinasyonu olan Tokyo Haneda Havalimanı direkt seferlerimiz başladı. Business sınıfında gurme Japon ve Türk mutfağı ikramları ile unutulmaz bir yolculuk sizleri bekliyor.',
-    contentEn: 'Our non-stop flights to Tokyo Haneda Airport, the crown jewel of our Far East network, have officially commenced. Enjoy gourmet Japanese and Turkish culinary experiences onboard.',
+    title: 'Tokyo Haneda (HND) ve Londra Stansted (STN) Direkt Uçuşlarımız Başladı',
+    titleEn: 'Direct Flights to Tokyo Haneda (HND) & London Stansted (STN) Inaugurated',
+    summary: 'Almatı (ALA) hub çıkışlı 6 ana rotamızda haftalık 12 gidiş-dönüş seferimiz satışta!',
+    summaryEn: '12 weekly round-trip flights across our 6 core routes from Almaty (ALA) hub are now available.',
+    content: 'Uzak Doğu ve Avrupa ağımızın amiral hatları olan Tokyo Haneda (HND), Londra Stansted (STN) ve Paris (CDG) direkt seferlerimiz Airbus A321LR uçaklarımızla başladı. Premium Ekonomi kabinimizde 33–34 inç diz mesafesi, öncelikli biniş ve sıcak ikramlar sizleri bekliyor.',
+    contentEn: 'Our non-stop flights to Tokyo Haneda (HND), London Stansted (STN), and Paris (CDG) have commenced with Airbus A321LR aircraft featuring 33–34 in pitch in Premium Economy.',
     imageUrl: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1200&q=80',
     category: 'Hat Açılışı',
     publishedAt: '2026-11-01',
@@ -738,8 +740,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, PermissionKey[]> = {
 export const INITIAL_STAFF_USERS: User[] = [
   {
     id: 'usr-admin-1',
-    name: 'Süper',
-    surname: 'Admin',
+    name: 'Mustafa',
+    surname: 'Gocuk',
     email: 'admin@alphaairline.com',
     role: 'super_admin',
     phone: '+90 555 100 2030'

@@ -178,11 +178,14 @@ async function applyRedisAction(action) {
     }
     if (booking && !isDuplicate && Array.isArray(meta.flights)) {
       const paxCount = Array.isArray(booking.passengers) ? booking.passengers.length : 1;
-      const isBusiness = booking.passengers?.[0]?.cabinClass === 'business';
+      const cabin = booking.passengers?.[0]?.cabinClass || 'economy';
       meta.flights = meta.flights.map((f) => {
         if (f.id !== booking.flightId) return f;
-        if (isBusiness) {
-          return { ...f, availableBusinessSeats: Math.max(0, (f.availableBusinessSeats ?? 0) - paxCount) };
+        if (cabin === 'premium_economy') {
+          return { ...f, availablePremiumEconomySeats: Math.max(0, (f.availablePremiumEconomySeats ?? 0) - paxCount) };
+        }
+        if (cabin === 'eco_economy') {
+          return { ...f, availableEcoEconomySeats: Math.max(0, (f.availableEcoEconomySeats ?? 0) - paxCount) };
         }
         return { ...f, availableEconomySeats: Math.max(0, (f.availableEconomySeats ?? 0) - paxCount) };
       });
