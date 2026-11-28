@@ -24,7 +24,7 @@ import { translations } from '../utils/translations';
 import { calculateSeatSurcharge, getCabinBaggageKg, getFlightPriceByCabin } from '../utils/seatGenerator';
 import { useToast } from '../components/common/Toast';
 import { realtimeSync, SyncAction } from '../services/realtimeSync';
-import { validateFleetRouteAssignment } from '../shared/fleetRules';
+import { CURRENT_SCHEMA_VERSION, validateFleetRouteAssignment } from '../shared/fleetRules';
 import {
   AUTH_SESSION_VERSION,
   StaffSessionUser,
@@ -90,6 +90,9 @@ interface AppContextType {
   // Dynamic Campaigns & Destinations
   updateCampaign: (id: string, updated: Partial<Campaign>) => void;
   updateDestination: (id: string, updated: Partial<PopularDestination>) => void;
+  addDestination: (dest: Omit<PopularDestination, 'id'>) => void;
+  deleteDestination: (id: string) => void;
+  saveCampaignsAndDestinationsToLive: () => void;
   // Booking Flow
   searchQuery: SearchQuery | null;
   selectedFlight: Flight | null;
@@ -127,6 +130,7 @@ interface AppContextType {
   checkinFlight: (pnr: string, surname: string) => Ticket | null;
   // Admin actions
   addAirport: (airport: Omit<Airport, 'id'>) => void;
+  deleteAirport: (airportId: string) => void;
   addFlight: (
     flight: Omit<
       Flight,
@@ -162,8 +166,16 @@ const STORAGE_KEYS = {
   USER: 'rumusky_user'
 };
 
-const DATA_SCHEMA_VERSION = 'alpha-v4-4fleet-boeing';
+const DATA_SCHEMA_VERSION = 'alpha-v5-persistent-cms';
 const SCHEMA_VERSION_KEY = 'alpha_schema_version';
+
+function safeSetLocalStorage(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {
+    console.warn(`[Storage] Could not save ${key} (quota or privacy mode):`, err);
+  }
+}
 
 function ensureLatestSchemaCache() {
   try {
@@ -195,7 +207,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem(STORAGE_KEYS.LANGUAGE, lang);
+    safeSetLocalStorage(STORAGE_KEYS.LANGUAGE, lang);
   };
 
   const t = (key: keyof typeof translations['tr']): string => {
@@ -207,14 +219,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [activeView, setActiveView] = useState<AppView>('home');
   const [selectedNewsArticle, setSelectedNewsArticle] = useState<NewsItem | null>(null);
 
-  // Persistence State
+  // Persistence State (strictly respects admin additions; legacy cleanup handled once by DATA_SCHEMA_VERSION)
   const [airports, setAirports] = useState<Airport[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.AIRPORTS);
     if (saved) {
       try {
         const parsed: Airport[] = JSON.parse(saved);
-        const hasLegacyAirport = parsed.some((a) => ['LHR', 'FCO', 'JFK', 'IST'].includes(a.iataCode));
-        if (!hasLegacyAirport && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       } catch {
         // fallback
       }
@@ -227,15 +238,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (saved) {
       try {
         const parsed: Aircraft[] = JSON.parse(saved);
-        const isLegacyFleet =
-          parsed.some(
-            (ac) =>
-              ac.ecoEconomyRows === undefined ||
-              ac.premiumEconomyRows === undefined ||
-              /737-800/i.test(ac.model || '')
-          ) ||
-          !parsed.some((ac) => /Boeing/i.test(ac.manufacturer || '') && ac.ecoEconomyRows !== undefined);
-        if (!isLegacyFleet && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       } catch {
         // fallback
       }
@@ -248,14 +251,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (saved) {
       try {
         const parsed: Flight[] = JSON.parse(saved);
-        const isLegacyFlights = parsed.some(
-          (f) =>
-            f.priceEcoEconomy === undefined ||
-            f.pricePremiumEconomy === undefined ||
-            ['LHR', 'FCO', 'JFK', 'IST'].includes(f.originAirport?.iataCode) ||
-            ['LHR', 'FCO', 'JFK', 'IST'].includes(f.destinationAirport?.iataCode)
-        );
-        if (!isLegacyFlights && parsed.length > 0) return syncFlightsWithCurrentTime(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) return syncFlightsWithCurrentTime(parsed);
       } catch {
         // fallback
       }
@@ -462,7 +458,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const applyServerState = (serverState: Record<string, any>, notifyNewBookings = false) => {
     if (!serverState || Object.keys(serverState).length === 0) return;
 
+    const serverSchemaVer = Number(serverState.schemaVersion || 0);
+    const needsSchemaUpgrade = serverSchemaVer < CURRENT_SCHEMA_VERSION;
+
     const hasLegacyFlights =
+      needsSchemaUpgrade &&
       Array.isArray(serverState.flights) &&
       serverState.flights.some(
         (f: any) =>
@@ -473,10 +473,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       );
 
     const hasLegacyAirports =
+      needsSchemaUpgrade &&
       Array.isArray(serverState.airports) &&
       serverState.airports.some((a: Airport) => ['LHR', 'FCO', 'JFK', 'IST'].includes(a.iataCode));
 
     const hasLegacyFleet =
+      needsSchemaUpgrade &&
       Array.isArray(serverState.aircrafts) &&
       (serverState.aircrafts.some(
         (ac: any) =>
@@ -488,11 +490,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           (ac: any) => /Boeing/i.test(ac.manufacturer || '') && ac.ecoEconomyRows !== undefined
         ));
 
-    const hasLegacySchema = hasLegacyFlights || hasLegacyAirports || hasLegacyFleet;
     const freshFlights = getInitialFlights();
+    const resolvedFlights = Array.isArray(serverState.flights)
+      ? hasLegacyFlights
+        ? freshFlights
+        : syncFlightsWithCurrentTime(serverState.flights)
+      : freshFlights;
 
     if (Array.isArray(serverState.flights)) {
-      setFlights(hasLegacyFlights ? freshFlights : syncFlightsWithCurrentTime(serverState.flights));
+      setFlights(resolvedFlights);
     }
     if (Array.isArray(serverState.bookings)) {
       if (notifyNewBookings && hasHydratedRef.current) {
@@ -513,35 +519,64 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (Array.isArray(serverState.tickets)) {
       setTickets(serverState.tickets);
     }
-    if (hasLegacySchema) {
-      setSiteContent(INITIAL_SITE_CONTENT);
-      setNews(INITIAL_NEWS);
-      setInfoPages(INITIAL_INFO_PAGES);
-    } else {
-      if (serverState.siteContent) {
-        setSiteContent(normalizeLegacyBrand(serverState.siteContent));
-      }
-      if (Array.isArray(serverState.news)) setNews(serverState.news);
-      if (Array.isArray(serverState.infoPages)) setInfoPages(serverState.infoPages);
+
+    const resolvedSiteContent = serverState.siteContent
+      ? normalizeLegacyBrand(serverState.siteContent)
+      : INITIAL_SITE_CONTENT;
+    if (serverState.siteContent) setSiteContent(resolvedSiteContent);
+
+    const resolvedNews = Array.isArray(serverState.news) ? serverState.news : INITIAL_NEWS;
+    if (Array.isArray(serverState.news)) setNews(resolvedNews);
+
+    const resolvedInfoPages = Array.isArray(serverState.infoPages) ? serverState.infoPages : INITIAL_INFO_PAGES;
+    if (Array.isArray(serverState.infoPages)) setInfoPages(resolvedInfoPages);
+
+    const resolvedAirports = Array.isArray(serverState.airports)
+      ? hasLegacyAirports
+        ? INITIAL_AIRPORTS
+        : serverState.airports
+      : INITIAL_AIRPORTS;
+    if (Array.isArray(serverState.airports)) setAirports(resolvedAirports);
+
+    const resolvedAircrafts = Array.isArray(serverState.aircrafts)
+      ? hasLegacyFleet
+        ? INITIAL_AIRCRAFTS
+        : serverState.aircrafts
+      : INITIAL_AIRCRAFTS;
+    if (Array.isArray(serverState.aircrafts)) setAircrafts(resolvedAircrafts);
+
+    const resolvedCampaigns =
+      Array.isArray(serverState.campaigns) && serverState.campaigns.length > 0
+        ? serverState.campaigns
+        : INITIAL_CAMPAIGNS;
+    if (Array.isArray(serverState.campaigns) && serverState.campaigns.length > 0) {
+      setCampaigns(resolvedCampaigns);
     }
-    if (Array.isArray(serverState.airports)) {
-      setAirports(hasLegacyAirports ? INITIAL_AIRPORTS : serverState.airports);
+
+    const resolvedDestinations =
+      Array.isArray(serverState.destinations) && serverState.destinations.length > 0
+        ? serverState.destinations
+        : INITIAL_DESTINATIONS;
+    if (Array.isArray(serverState.destinations) && serverState.destinations.length > 0) {
+      setDestinations(resolvedDestinations);
     }
-    if (Array.isArray(serverState.aircrafts)) {
-      setAircrafts(hasLegacyFleet ? INITIAL_AIRCRAFTS : serverState.aircrafts);
-    }
+
     if (serverState.rolePermissions) setRolePermissions(serverState.rolePermissions);
     if (Array.isArray(serverState.staffUsers)) setStaffUsers(serverState.staffUsers);
 
-    if (hasLegacySchema && !notifyNewBookings) {
+    // Perform one-time schemaVersion upgrade to v5 preserving non-legacy data
+    if (needsSchemaUpgrade && !notifyNewBookings) {
       void realtimeSync.initializeServerStateIfEmpty(
         {
-          flights: freshFlights,
-          siteContent: INITIAL_SITE_CONTENT,
-          news: INITIAL_NEWS,
-          airports: INITIAL_AIRPORTS,
-          aircrafts: INITIAL_AIRCRAFTS,
-          infoPages: INITIAL_INFO_PAGES,
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          flights: resolvedFlights,
+          siteContent: resolvedSiteContent,
+          news: resolvedNews,
+          airports: resolvedAirports,
+          aircrafts: resolvedAircrafts,
+          campaigns: resolvedCampaigns,
+          destinations: resolvedDestinations,
+          infoPages: resolvedInfoPages,
           rolePermissions: serverState.rolePermissions || DEFAULT_ROLE_PERMISSIONS,
           staffUsers: serverState.staffUsers || INITIAL_STAFF_USERS
         },
@@ -572,8 +607,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (serverState && Object.keys(serverState).length > 0) {
         applyServerState(serverState, false);
       } else if (storageConfigured) {
-        // Server store is empty, push clean initial state to server
+        // Server store is empty, push clean initial v5 state to server
         realtimeSync.initializeServerStateIfEmpty({
+          schemaVersion: CURRENT_SCHEMA_VERSION,
           flights: getInitialFlights(),
           bookings: [],
           tickets: [],
@@ -581,6 +617,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           news: INITIAL_NEWS,
           airports: INITIAL_AIRPORTS,
           aircrafts: INITIAL_AIRCRAFTS,
+          campaigns: INITIAL_CAMPAIGNS,
+          destinations: INITIAL_DESTINATIONS,
           infoPages: INITIAL_INFO_PAGES,
           rolePermissions: DEFAULT_ROLE_PERMISSIONS,
           staffUsers: INITIAL_STAFF_USERS
@@ -752,6 +790,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           break;
         }
 
+        case 'AIRPORTS_UPDATED': {
+          if (Array.isArray(payload.airports)) {
+            setAirports(payload.airports);
+            if (isStaffActive) {
+              showToast(`⚡ Canlı Güncelleme: Havalimanları listesi güncellendi.`, 'info');
+            }
+          }
+          break;
+        }
+
+        case 'CAMPAIGNS_UPDATED': {
+          if (Array.isArray(payload.campaigns)) {
+            setCampaigns(payload.campaigns);
+            if (isStaffActive) {
+              showToast(`⚡ Canlı Güncelleme: Kampanyalar güncellendi.`, 'info');
+            }
+          }
+          break;
+        }
+
+        case 'DESTINATIONS_UPDATED': {
+          if (Array.isArray(payload.destinations)) {
+            setDestinations(payload.destinations);
+            if (isStaffActive) {
+              showToast(`⚡ Canlı Güncelleme: Popüler destinasyonlar güncellendi.`, 'info');
+            }
+          }
+          break;
+        }
+
         case 'NEWS_UPDATED': {
           if (Array.isArray(payload.news)) {
             setNews(payload.news);
@@ -809,52 +877,51 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Local Storage Sync
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.AIRPORTS, JSON.stringify(airports));
+    safeSetLocalStorage(STORAGE_KEYS.AIRPORTS, JSON.stringify(airports));
   }, [airports]);
 
-  // Local Storage Sync
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.AIRCRAFTS, JSON.stringify(aircrafts));
+    safeSetLocalStorage(STORAGE_KEYS.AIRCRAFTS, JSON.stringify(aircrafts));
   }, [aircrafts]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.FLIGHTS, JSON.stringify(flights));
+    safeSetLocalStorage(STORAGE_KEYS.FLIGHTS, JSON.stringify(flights));
   }, [flights]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
+    safeSetLocalStorage(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
   }, [bookings]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(tickets));
+    safeSetLocalStorage(STORAGE_KEYS.TICKETS, JSON.stringify(tickets));
   }, [tickets]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.SITE_CONTENT, JSON.stringify(siteContent));
+    safeSetLocalStorage(STORAGE_KEYS.SITE_CONTENT, JSON.stringify(siteContent));
   }, [siteContent]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.NEWS, JSON.stringify(news));
+    safeSetLocalStorage(STORAGE_KEYS.NEWS, JSON.stringify(news));
   }, [news]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.INFO_PAGES, JSON.stringify(infoPages));
+    safeSetLocalStorage(STORAGE_KEYS.INFO_PAGES, JSON.stringify(infoPages));
   }, [infoPages]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.CAMPAIGNS, JSON.stringify(campaigns));
+    safeSetLocalStorage(STORAGE_KEYS.CAMPAIGNS, JSON.stringify(campaigns));
   }, [campaigns]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.DESTINATIONS, JSON.stringify(destinations));
+    safeSetLocalStorage(STORAGE_KEYS.DESTINATIONS, JSON.stringify(destinations));
   }, [destinations]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.ROLE_PERMISSIONS, JSON.stringify(rolePermissions));
+    safeSetLocalStorage(STORAGE_KEYS.ROLE_PERMISSIONS, JSON.stringify(rolePermissions));
   }, [rolePermissions]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.STAFF_USERS, JSON.stringify(staffUsers));
+    safeSetLocalStorage(STORAGE_KEYS.STAFF_USERS, JSON.stringify(staffUsers));
   }, [staffUsers]);
 
   // Permission Checker
@@ -968,12 +1035,58 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  const campaignSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const destinationSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const updateCampaign = (id: string, updated: Partial<Campaign>) => {
-    setCampaigns((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+    setCampaigns((prev) => {
+      const next = prev.map((c) => (c.id === id ? { ...c, ...updated } : c));
+      if (campaignSyncTimerRef.current) clearTimeout(campaignSyncTimerRef.current);
+      campaignSyncTimerRef.current = setTimeout(() => {
+        void realtimeSync.dispatchAction('CAMPAIGNS_UPDATED', { campaigns: next });
+      }, 350);
+      return next;
+    });
   };
 
   const updateDestination = (id: string, updated: Partial<PopularDestination>) => {
-    setDestinations((prev) => prev.map((d) => (d.id === id ? { ...d, ...updated } : d)));
+    setDestinations((prev) => {
+      const next = prev.map((d) => (d.id === id ? { ...d, ...updated } : d));
+      if (destinationSyncTimerRef.current) clearTimeout(destinationSyncTimerRef.current);
+      destinationSyncTimerRef.current = setTimeout(() => {
+        void realtimeSync.dispatchAction('DESTINATIONS_UPDATED', { destinations: next });
+      }, 350);
+      return next;
+    });
+  };
+
+  const addDestination = (destData: Omit<PopularDestination, 'id'>) => {
+    const newDest: PopularDestination = {
+      ...destData,
+      id: `dst-${Date.now()}`
+    };
+    setDestinations((prev) => {
+      const next = [...prev, newDest];
+      if (destinationSyncTimerRef.current) clearTimeout(destinationSyncTimerRef.current);
+      void realtimeSync.dispatchAction('DESTINATIONS_UPDATED', { destinations: next });
+      return next;
+    });
+  };
+
+  const deleteDestination = (id: string) => {
+    setDestinations((prev) => {
+      const next = prev.filter((d) => d.id !== id);
+      if (destinationSyncTimerRef.current) clearTimeout(destinationSyncTimerRef.current);
+      void realtimeSync.dispatchAction('DESTINATIONS_UPDATED', { destinations: next });
+      return next;
+    });
+  };
+
+  const saveCampaignsAndDestinationsToLive = () => {
+    if (campaignSyncTimerRef.current) clearTimeout(campaignSyncTimerRef.current);
+    if (destinationSyncTimerRef.current) clearTimeout(destinationSyncTimerRef.current);
+    void realtimeSync.dispatchAction('CAMPAIGNS_UPDATED', { campaigns });
+    void realtimeSync.dispatchAction('DESTINATIONS_UPDATED', { destinations });
   };
 
   const addStaffUser = (newUser: Omit<User, 'id'> & { password?: string }) => {
@@ -1382,7 +1495,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const syncAllFlights = () => {
-    setFlights((prev) => syncFlightsWithCurrentTime(prev));
+    setFlights((prev) => {
+      const next = syncFlightsWithCurrentTime(prev);
+      realtimeSync.dispatchAction('FLIGHTS_UPDATED', {
+        flights: next,
+        actionDescription: 'Tüm uçuş saatleri güncel zamana senkronize edildi'
+      });
+      return next;
+    });
   };
 
   // Admin Actions
@@ -1394,6 +1514,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setAirports((prev) => {
       const next = [...prev, newApt];
       realtimeSync.dispatchAction('AIRPORT_ADDED', { airport: newApt });
+      return next;
+    });
+  };
+
+  const deleteAirport = (airportId: string) => {
+    setAirports((prev) => {
+      const next = prev.filter((a) => a.id !== airportId || a.iataCode === 'ALA');
+      realtimeSync.dispatchAction('AIRPORTS_UPDATED', { airports: next });
       return next;
     });
   };
@@ -1524,9 +1652,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const resetAllData = () => {
     localStorage.clear();
+    safeSetLocalStorage(SCHEMA_VERSION_KEY, DATA_SCHEMA_VERSION);
+    const freshFlights = getInitialFlights();
     setAirports(INITIAL_AIRPORTS);
     setAircrafts(INITIAL_AIRCRAFTS);
-    setFlights(getInitialFlights());
+    setFlights(freshFlights);
     setCampaigns(INITIAL_CAMPAIGNS);
     setDestinations(INITIAL_DESTINATIONS);
     setSiteContent(INITIAL_SITE_CONTENT);
@@ -1540,7 +1670,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setActiveUser(null);
     setIsAdmin(false);
     setActiveView('home');
-    realtimeSync.dispatchAction('RESET_ALL_DATA', {});
+    void realtimeSync.dispatchAction('RESET_ALL_DATA', {}).then(() => {
+      void realtimeSync.initializeServerStateIfEmpty(
+        {
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          flights: freshFlights,
+          bookings: [],
+          tickets: [],
+          siteContent: INITIAL_SITE_CONTENT,
+          news: INITIAL_NEWS,
+          airports: INITIAL_AIRPORTS,
+          aircrafts: INITIAL_AIRCRAFTS,
+          campaigns: INITIAL_CAMPAIGNS,
+          destinations: INITIAL_DESTINATIONS,
+          infoPages: INITIAL_INFO_PAGES,
+          rolePermissions: DEFAULT_ROLE_PERMISSIONS,
+          staffUsers: INITIAL_STAFF_USERS
+        },
+        true
+      );
+    });
   };
 
   return (
@@ -1585,6 +1734,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         switchActiveStaffRole,
         updateCampaign,
         updateDestination,
+        addDestination,
+        deleteDestination,
+        saveCampaignsAndDestinationsToLive,
         searchQuery,
         selectedFlight,
         passengers,
@@ -1618,6 +1770,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         logoutUser,
         checkinFlight,
         addAirport,
+        deleteAirport,
         addFlight,
         updateFlightStatus,
         cancelFlight,

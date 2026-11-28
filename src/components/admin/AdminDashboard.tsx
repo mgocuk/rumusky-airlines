@@ -93,6 +93,7 @@ import {
 } from 'lucide-react';
 import { TicketCard } from '../customer/TicketCard';
 import { generateTicketPDF } from '../../utils/pdfGenerator';
+import { compressImageFile } from '../../utils/imageCompressor';
 
 const PRESET_HERO_BACKGROUNDS = [
   {
@@ -240,6 +241,9 @@ export const AdminDashboard: React.FC = () => {
     setSelectedInfoPage,
     updateCampaign,
     updateDestination,
+    addDestination,
+    deleteDestination,
+    saveCampaignsAndDestinationsToLive,
     rolePermissions,
     updateRolePermissions,
     hasPermission,
@@ -250,6 +254,7 @@ export const AdminDashboard: React.FC = () => {
     switchActiveStaffRole,
     activeUser,
     addAirport,
+    deleteAirport,
     addFlight,
     updateFlightStatus,
     cancelFlight,
@@ -367,6 +372,14 @@ export const AdminDashboard: React.FC = () => {
   const [newAirportName, setNewAirportName] = useState('Ankara Esenboğa Havalimanı');
   const [newCity, setNewCity] = useState('Ankara');
   const [newCountry, setNewCountry] = useState('Türkiye');
+
+  // New Destination Form state
+  const [showAddDestForm, setShowAddDestForm] = useState(false);
+  const [customDestCity, setCustomDestCity] = useState('');
+  const [customDestCountry, setCustomDestCountry] = useState('');
+  const [customDestIata, setCustomDestIata] = useState('');
+  const [customDestPrice, setCustomDestPrice] = useState(2990);
+  const [customDestImage, setCustomDestImage] = useState('https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80');
 
   // New News Item state
   const [newsTitle, setNewsTitle] = useState('');
@@ -1688,16 +1701,16 @@ export const AdminDashboard: React.FC = () => {
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
                             if (file) {
-                              const reader = new FileReader();
-                              reader.onload = () => {
-                                if (reader.result) {
-                                  setCmsLogoUrl(reader.result as string);
-                                }
-                              };
-                              reader.readAsDataURL(file);
+                              const compressed = await compressImageFile(file, {
+                                maxWidth: 512,
+                                maxHeight: 512,
+                                quality: 0.85,
+                                preservePng: true
+                              });
+                              setCmsLogoUrl(compressed);
                             }
                           }}
                         />
@@ -2140,16 +2153,15 @@ export const AdminDashboard: React.FC = () => {
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            const reader = new FileReader();
-                            reader.onload = () => {
-                              if (reader.result) {
-                                setCmsHeroBg(reader.result as string);
-                              }
-                            };
-                            reader.readAsDataURL(file);
+                            const compressed = await compressImageFile(file, {
+                              maxWidth: 1400,
+                              maxHeight: 900,
+                              quality: 0.8
+                            });
+                            setCmsHeroBg(compressed);
                           }
                         }}
                       />
@@ -2451,9 +2463,22 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Campaign Banners Editor */}
             <div className="bg-white p-6 rounded-2xl border border-brand-border shadow-subtle space-y-4">
-              <h4 className="font-heading font-bold text-base text-brand-navy">
-                Kampanya Banner Görselleri ve İndirimleri
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h4 className="font-heading font-bold text-base text-brand-navy">
+                  Kampanya Banner Görselleri ve İndirimleri
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveCampaignsAndDestinationsToLive();
+                    showToast('Kampanya ve destinasyon değişiklikleri canlıya kaydedildi!', 'success');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Değişiklikleri Canlıya Kaydet</span>
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {campaigns.map((cmp) => (
                   <div key={cmp.id} className="p-4 rounded-xl border border-slate-200 space-y-3">
@@ -2461,13 +2486,36 @@ export const AdminDashboard: React.FC = () => {
                       <img src={cmp.imageUrl} alt={cmp.title} className="w-full h-full object-cover" />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-brand-muted uppercase block mb-1">Görsel URL</label>
-                      <input
-                        type="url"
-                        value={cmp.imageUrl}
-                        onChange={(e) => updateCampaign(cmp.id, { imageUrl: e.target.value })}
-                        className="w-full px-3 py-1.5 text-xs bg-slate-50 border rounded-lg font-mono"
-                      />
+                      <label className="text-[11px] font-bold text-brand-muted uppercase block mb-1">Görsel URL veya Yükle</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={cmp.imageUrl}
+                          onChange={(e) => updateCampaign(cmp.id, { imageUrl: e.target.value })}
+                          className="flex-1 px-3 py-1.5 text-xs bg-slate-50 border rounded-lg font-mono"
+                        />
+                        <label className="px-3 py-1.5 bg-white border border-slate-300 hover:border-brand-blue text-brand-navy rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                          <Upload className="w-3.5 h-3.5 text-brand-blue" />
+                          <span>Yükle</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                const compressed = await compressImageFile(file, {
+                                  maxWidth: 1200,
+                                  maxHeight: 700,
+                                  quality: 0.78
+                                });
+                                updateCampaign(cmp.id, { imageUrl: compressed });
+                                showToast('Kampanya görseli sıkıştırılıp canlıya güncellendi!', 'success');
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
@@ -2496,24 +2544,187 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Destinations Prices Editor */}
             <div className="bg-white p-6 rounded-2xl border border-brand-border shadow-subtle space-y-4">
-              <h4 className="font-heading font-bold text-base text-brand-navy">
-                Popüler Destinasyonlar Görsel ve Fiyat Ayarları (6 Destinasyon)
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h4 className="font-heading font-bold text-base text-brand-navy">
+                  Popüler Destinasyonlar Görsel ve Fiyat Ayarları ({destinations.length} Destinasyon)
+                </h4>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddDestForm(!showAddDestForm)}
+                    className="px-3.5 py-2 rounded-xl bg-brand-blue hover:bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Yeni Destinasyon Kartı Ekle</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveCampaignsAndDestinationsToLive();
+                      showToast('Destinasyon kartları ve görselleri canlıya kaydedildi!', 'success');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Canlıya Kaydet</span>
+                  </button>
+                </div>
+              </div>
+
+              {showAddDestForm && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end text-xs">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Şehir</label>
+                    <input
+                      type="text"
+                      placeholder="Örn: Ankara"
+                      value={customDestCity}
+                      onChange={(e) => setCustomDestCity(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Ülke</label>
+                    <input
+                      type="text"
+                      placeholder="Örn: Türkiye"
+                      value={customDestCountry}
+                      onChange={(e) => setCustomDestCountry(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">IATA Kodu</label>
+                    <input
+                      type="text"
+                      maxLength={3}
+                      placeholder="ESB"
+                      value={customDestIata}
+                      onChange={(e) => setCustomDestIata(e.target.value.toUpperCase())}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Başlangıç (₺)</label>
+                    <input
+                      type="number"
+                      value={customDestPrice}
+                      onChange={(e) => setCustomDestPrice(Number(e.target.value))}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex gap-1.5">
+                    <input
+                      type="text"
+                      placeholder="Görsel URL"
+                      value={customDestImage}
+                      onChange={(e) => setCustomDestImage(e.target.value)}
+                      className="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono text-[11px]"
+                    />
+                    <label className="px-2.5 py-1.5 bg-white border border-slate-300 hover:border-brand-blue text-brand-navy rounded-lg font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5 text-brand-blue" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const compressed = await compressImageFile(file, {
+                              maxWidth: 1000,
+                              maxHeight: 700,
+                              quality: 0.78
+                            });
+                            setCustomDestImage(compressed);
+                          }
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!customDestCity.trim() || !customDestIata.trim()) {
+                          showToast('Şehir adı ve 3 harfli IATA kodu giriniz.', 'error');
+                          return;
+                        }
+                        addDestination({
+                          city: customDestCity.trim(),
+                          cityEn: customDestCity.trim(),
+                          country: customDestCountry.trim() || 'Türkiye',
+                          countryEn: customDestCountry.trim() || 'Turkey',
+                          iataCode: customDestIata.trim().toUpperCase(),
+                          imageUrl: customDestImage.trim(),
+                          startingPrice: Number(customDestPrice) || 2990,
+                          currency: '₺'
+                        });
+                        setCustomDestCity('');
+                        setCustomDestCountry('');
+                        setCustomDestIata('');
+                        setShowAddDestForm(false);
+                        showToast('Yeni popüler destinasyon kartı canlıya eklendi!', 'success');
+                      }}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold cursor-pointer shrink-0"
+                    >
+                      Ekle
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {destinations.map((dest) => (
                   <div key={dest.id} className="p-3 rounded-xl border border-slate-200 space-y-2 text-xs">
-                    <div className="h-24 rounded-lg overflow-hidden bg-slate-100">
+                    <div className="relative h-24 rounded-lg overflow-hidden bg-slate-100">
                       <img src={dest.imageUrl} alt={dest.city} className="w-full h-full object-cover" />
+                      <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-brand-navy/85 text-white font-mono font-bold text-[10px]">
+                        {dest.iataCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`${dest.city} (${dest.iataCode}) kartı silinsin mi?`)) {
+                            deleteDestination(dest.id);
+                            showToast(`${dest.city} destinasyon kartı silindi.`, 'info');
+                          }
+                        }}
+                        className="absolute top-1.5 right-1.5 p-1 rounded bg-rose-600/90 hover:bg-rose-700 text-white cursor-pointer"
+                        title="Destinasyonu Sil"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                     </div>
                     <div className="font-bold">{dest.city}</div>
                     <div>
-                      <label className="text-[10px] text-slate-500 font-bold block">Görsel URL</label>
-                      <input
-                        type="url"
-                        value={dest.imageUrl}
-                        onChange={(e) => updateDestination(dest.id, { imageUrl: e.target.value })}
-                        className="w-full px-2 py-1 text-[11px] bg-slate-50 border rounded"
-                      />
+                      <label className="text-[10px] text-slate-500 font-bold block mb-1">Görsel URL veya Yükle</label>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={dest.imageUrl}
+                          onChange={(e) => updateDestination(dest.id, { imageUrl: e.target.value })}
+                          className="flex-1 px-2 py-1 text-[11px] bg-slate-50 border rounded font-mono"
+                        />
+                        <label className="px-2 py-1 bg-white border border-slate-300 hover:border-brand-blue text-brand-navy rounded font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                          <Upload className="w-3 h-3 text-brand-blue" />
+                          <span>Yükle</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                const compressed = await compressImageFile(file, {
+                                  maxWidth: 1000,
+                                  maxHeight: 700,
+                                  quality: 0.78
+                                });
+                                updateDestination(dest.id, { imageUrl: compressed });
+                                showToast(`${dest.city} görseli sıkıştırılıp canlıya güncellendi!`, 'success');
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
                     <div>
                       <label className="text-[10px] text-slate-500 font-bold block">Başlangıç Fiyatı (₺)</label>
@@ -4439,7 +4650,24 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
                       <span>{a.timezone}</span>
-                      <span className="text-emerald-600 font-bold">Aktif</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-emerald-600 font-bold">Aktif</span>
+                        {a.iataCode !== 'ALA' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm(`${a.city} (${a.iataCode}) havalimanı silinsin mi?`)) {
+                                deleteAirport(a.id);
+                                showToast(`${a.iataCode} havalimanı silindi.`, 'info');
+                              }
+                            }}
+                            className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            title="Havalimanını Sil"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -4903,14 +5131,36 @@ export const AdminDashboard: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-brand-muted block mb-1">Görsel URL</label>
-                  <input
-                    type="url"
-                    required
-                    value={newsImage}
-                    onChange={(e) => setNewsImage(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono"
-                  />
+                  <label className="text-xs font-bold text-brand-muted block mb-1">Görsel URL veya Cihazdan Yükle</label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      required
+                      value={newsImage}
+                      onChange={(e) => setNewsImage(e.target.value)}
+                      className="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono"
+                    />
+                    <label className="px-2.5 py-2 bg-white border border-slate-300 hover:border-brand-blue text-brand-navy rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5 text-brand-blue" />
+                      <span>Yükle</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const compressed = await compressImageFile(file, {
+                              maxWidth: 1200,
+                              maxHeight: 800,
+                              quality: 0.78
+                            });
+                            setNewsImage(compressed);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                 </div>
               </div>
 
@@ -5191,7 +5441,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="flex gap-2">
                       <input
-                        type="url"
+                        type="text"
                         required
                         placeholder="https://images.unsplash.com/..."
                         value={acImageUrl}
@@ -5205,14 +5455,15 @@ export const AdminDashboard: React.FC = () => {
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
                             if (file) {
-                              const reader = new FileReader();
-                              reader.onload = () => {
-                                if (reader.result) setAcImageUrl(reader.result as string);
-                              };
-                              reader.readAsDataURL(file);
+                              const compressed = await compressImageFile(file, {
+                                maxWidth: 1200,
+                                maxHeight: 800,
+                                quality: 0.78
+                              });
+                              setAcImageUrl(compressed);
                             }
                           }}
                         />
@@ -5230,7 +5481,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="flex gap-2">
                       <input
-                        type="url"
+                        type="text"
                         placeholder="https://images.unsplash.com/..."
                         value={acCabinImageUrl}
                         onChange={(e) => setAcCabinImageUrl(e.target.value)}
@@ -5243,14 +5494,15 @@ export const AdminDashboard: React.FC = () => {
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
                             if (file) {
-                              const reader = new FileReader();
-                              reader.onload = () => {
-                                if (reader.result) setAcCabinImageUrl(reader.result as string);
-                              };
-                              reader.readAsDataURL(file);
+                              const compressed = await compressImageFile(file, {
+                                maxWidth: 1200,
+                                maxHeight: 800,
+                                quality: 0.78
+                              });
+                              setAcCabinImageUrl(compressed);
                             }
                           }}
                         />

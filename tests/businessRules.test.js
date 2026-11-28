@@ -191,4 +191,66 @@ describe('Alpha Airline Business Rules & Core Validation Tests', () => {
     assert.deepStrictEqual(sawCompat.map((a) => a.id), ['ac-1', 'ac-4']);
   });
 
+  test('Rule 9: Admin eklemeleri (ucak, ucus, destinasyon, gorsel) schemaVersion korumasi ile sifirlanmamali', () => {
+    const initialStore = {
+      schemaVersion: 5,
+      flights: [],
+      airports: [{ id: 'apt-ala', iataCode: 'ALA', city: 'Almatı' }],
+      aircrafts: [{ id: 'ac-4', model: 'Boeing 787-9 Dreamliner', manufacturer: 'Boeing' }],
+      campaigns: [],
+      destinations: [],
+      siteContent: { heroTitle: 'Baslik' }
+    };
+
+    const customAc = { id: 'ac-custom', model: 'Embraer E195-E2', manufacturer: 'Embraer', ecoEconomyRows: 12 };
+    const s1 = applySyncAction(initialStore, {
+      type: 'AIRCRAFTS_UPDATED',
+      payload: { aircrafts: [...initialStore.aircrafts, customAc] }
+    }).state;
+    assert.strictEqual(s1.aircrafts.length, 2);
+
+    const customAirport = { id: 'apt-ist', iataCode: 'IST', city: 'İstanbul' };
+    const s2 = applySyncAction(s1, {
+      type: 'AIRPORT_ADDED',
+      payload: { airport: customAirport }
+    }).state;
+    assert.strictEqual(s2.airports.some((a) => a.iataCode === 'IST'), true);
+
+    const s3 = applySyncAction(s2, {
+      type: 'FLIGHT_ADDED',
+      payload: {
+        flight: {
+          id: 'fl-custom',
+          flightNumber: 'ALP-999',
+          aircraftId: 'ac-custom',
+          aircraftModel: 'Embraer E195-E2',
+          originAirport: { iataCode: 'ALA' },
+          destinationAirport: { iataCode: 'IST' }
+        }
+      }
+    }).state;
+    assert.strictEqual(s3.flights.some((f) => f.id === 'fl-custom'), true);
+
+    const s4 = applySyncAction(s3, {
+      type: 'DESTINATIONS_UPDATED',
+      payload: { destinations: [{ id: 'dst-1', city: 'Roma', iataCode: 'FCO', startingPrice: 3990 }] }
+    }).state;
+    assert.strictEqual(s4.destinations[0].iataCode, 'FCO');
+
+    const s5 = applySyncAction(s4, {
+      type: 'SITE_CONTENT_UPDATED',
+      payload: { heroBackgroundUrl: 'data:image/jpeg;base64,abc123' }
+    }).state;
+    assert.strictEqual(s5.siteContent.heroBackgroundUrl, 'data:image/jpeg;base64,abc123');
+
+    // Older browser tab (missing schemaVersion) attempting force INIT_STATE must NOT wipe custom additions
+    const staleForce = applySyncAction(s5, {
+      type: 'INIT_STATE',
+      payload: { force: true, state: { flights: [], aircrafts: [] } }
+    });
+    assert.strictEqual(staleForce.mutated, false);
+    assert.strictEqual(staleForce.state.flights.length, 1);
+    assert.strictEqual(staleForce.state.aircrafts.length, 2);
+  });
+
 });

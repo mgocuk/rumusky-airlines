@@ -2,6 +2,7 @@ import { Aircraft, Airport } from '../types';
 
 export type FleetVariant = 'A321neo' | 'A321LR' | 'Boeing';
 
+export const CURRENT_SCHEMA_VERSION: number;
 export const HUB_IATA: string;
 export const A321NEO_DESTINATIONS: string[];
 export const A321LR_DESTINATIONS: string[];

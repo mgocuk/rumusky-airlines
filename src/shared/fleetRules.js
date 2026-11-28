@@ -1,3 +1,5 @@
+export const CURRENT_SCHEMA_VERSION = 5;
+
 export const HUB_IATA = 'ALA';
 
 export const A321NEO_DESTINATIONS = ['SAW', 'DXB', 'JED'];
@@ -6,6 +8,8 @@ export const ALL_CORE_DESTINATIONS = [...A321NEO_DESTINATIONS, ...A321LR_DESTINA
 
 /**
  * Normalizes an aircraft object or model string to 'A321neo', 'A321LR', or universal 'Boeing'.
+ * Specific Airbus A321neo and A321LR types enforce strict route groups;
+ * Boeing and custom fleet models can operate across all destinations.
  */
 export function getAircraftVariant(aircraftOrModel) {
   const model =
@@ -17,18 +21,13 @@ export function getAircraftVariant(aircraftOrModel) {
       ? aircraftOrModel.manufacturer || ''
       : '';
 
+  if (/321\s*lr/i.test(model)) return 'A321LR';
+  if (/321\s*(?:-\d+)?\s*neo/i.test(model)) return 'A321neo';
   if (/boeing/i.test(manufacturer) || /boeing|\b7[345678]7\b/i.test(model)) {
     return 'Boeing';
   }
-  if (/321\s*lr/i.test(model)) return 'A321LR';
-  if (/321\s*(?:-\d+)?\s*neo/i.test(model)) return 'A321neo';
 
-  if (typeof aircraftOrModel === 'object' && aircraftOrModel) {
-    const range = Number(aircraftOrModel.rangeKm || 0);
-    if (range >= 10000) return 'Boeing';
-    if (range >= 7000) return 'A321LR';
-  }
-  return 'A321neo';
+  return 'Boeing';
 }
 
 export function isUniversalAircraft(aircraftOrModel) {

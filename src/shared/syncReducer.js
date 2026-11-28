@@ -32,7 +32,9 @@ export function applySyncAction(currentStore, action) {
     case 'INIT_STATE': {
       const hasFlights = Array.isArray(store.flights) && store.flights.length > 0;
       const hasContent = Boolean(store.siteContent);
-      if ((!hasFlights && !hasContent) || payload?.force) {
+      const existingVer = Number(store.schemaVersion || 0);
+      const incomingVer = Number(payload?.state?.schemaVersion || 0);
+      if ((!hasFlights && !hasContent) || (payload?.force && incomingVer > existingVer)) {
         Object.assign(store, payload?.state || {});
       } else {
         mutated = false;
@@ -152,13 +154,16 @@ export function applySyncAction(currentStore, action) {
     case 'FLIGHT_ADDED': {
       const fl = payload?.flight;
       if (fl) {
+        const matchedAc =
+          (Array.isArray(store.aircrafts) ? store.aircrafts : []).find((a) => a.id === fl.aircraftId) ||
+          { model: fl.aircraftModel };
         const check = validateFleetRouteAssignment(
-          fl.aircraftModel,
+          matchedAc,
           fl.originAirport?.iataCode,
           fl.destinationAirport?.iataCode
         );
         if (check.valid) {
-          store.flights = [fl, ...(store.flights || [])];
+          store.flights = [fl, ...(store.flights || []).filter((existing) => existing.id !== fl.id)];
         } else {
           mutated = false;
         }
@@ -189,6 +194,27 @@ export function applySyncAction(currentStore, action) {
       if (payload?.airport) {
         const existing = Array.isArray(store.airports) ? store.airports : [];
         store.airports = [...existing.filter((a) => a.id !== payload.airport.id), payload.airport];
+      }
+      break;
+    }
+
+    case 'AIRPORTS_UPDATED': {
+      if (Array.isArray(payload?.airports)) {
+        store.airports = payload.airports;
+      }
+      break;
+    }
+
+    case 'CAMPAIGNS_UPDATED': {
+      if (Array.isArray(payload?.campaigns)) {
+        store.campaigns = payload.campaigns;
+      }
+      break;
+    }
+
+    case 'DESTINATIONS_UPDATED': {
+      if (Array.isArray(payload?.destinations)) {
+        store.destinations = payload.destinations;
       }
       break;
     }

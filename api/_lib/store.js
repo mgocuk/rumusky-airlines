@@ -256,7 +256,9 @@ async function applyRedisAction(action) {
     const readRes = await redisPipeline([['GET', KEYS.META]]);
     const existingMeta = parseJsonSafe(readRes[0]?.result, {});
     const hasExisting = Array.isArray(existingMeta.flights) && existingMeta.flights.length > 0;
-    if (!hasExisting || payload?.force) {
+    const existingVer = Number(existingMeta.schemaVersion || 0);
+    const incomingVer = Number(payload?.state?.schemaVersion || 0);
+    if (!hasExisting || (payload?.force && incomingVer > existingVer)) {
       const incoming = payload?.state || {};
       const nextMeta = extractMeta(incoming);
       commands.push(['SET', KEYS.META, JSON.stringify(nextMeta)]);

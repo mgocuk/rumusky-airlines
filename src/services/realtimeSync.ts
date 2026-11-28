@@ -51,6 +51,9 @@ class RealtimeSyncManager {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private isSyncing = false;
   private resilienceInitialized = false;
+  private pendingMutations = 0;
+  private mutationEpoch = 0;
+  private sendChain: Promise<void> = Promise.resolve();
 
   constructor() {
     this.clientId = getClientId();
@@ -244,7 +247,7 @@ class RealtimeSyncManager {
     return () => this.listeners.delete(listener);
   }
 
-  public async dispatchAction(type: string, payload: any): Promise<void> {
+  public dispatchAction(type: string, payload: any): Promise<void> {
     const action: SyncAction = {
       id: `act-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       type,
@@ -254,6 +257,8 @@ class RealtimeSyncManager {
     };
 
     this.processedActionIds.add(action.id);
+    this.pendingMutations += 1;
+    this.mutationEpoch += 1;
 
     if (this.broadcastChannel) {
       try {
@@ -263,30 +268,37 @@ class RealtimeSyncManager {
       }
     }
 
-    try {
-      const res = await fetch('/api/action', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(action),
-        keepalive: true
-      });
-      if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
-        const data = await res.json();
-        if (typeof data.storageConfigured === 'boolean') {
-          this.isStorageConfigured = data.storageConfigured;
+    const runPost = async () => {
+      try {
+        const res = await fetch('/api/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(action)
+        });
+        if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+          const data = await res.json();
+          if (typeof data.storageConfigured === 'boolean') {
+            this.isStorageConfigured = data.storageConfigured;
+          }
+          if (typeof data.revision === 'number' && this.pendingMutations <= 1) {
+            this.lastServerRevision = data.revision;
+          }
         }
-        if (typeof data.revision === 'number') {
-          this.lastServerRevision = data.revision;
-        }
+      } catch (err) {
+        console.warn('[Sync] Could not post action to /api/action:', err);
+      } finally {
+        this.pendingMutations = Math.max(0, this.pendingMutations - 1);
       }
-    } catch (err) {
-      console.warn('[Sync] Could not post action to /api/action:', err);
-    }
+    };
+
+    this.sendChain = this.sendChain.then(runPost, runPost);
+    return this.sendChain;
   }
 
   public async syncFromServerIfChanged(): Promise<Record<string, any> | null> {
-    if (this.isSyncing) return null;
+    if (this.isSyncing || this.pendingMutations > 0) return null;
     this.isSyncing = true;
+    const epochBefore = this.mutationEpoch;
     try {
       const params = new URLSearchParams();
       if (this.lastServerRevision !== null) {
@@ -297,7 +309,13 @@ class RealtimeSyncManager {
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) {
         return null;
       }
+      if (this.pendingMutations > 0 || this.mutationEpoch !== epochBefore) {
+        return null;
+      }
       const data = await res.json();
+      if (this.pendingMutations > 0 || this.mutationEpoch !== epochBefore) {
+        return null;
+      }
       if (typeof data.storageConfigured === 'boolean') {
         const changedCfg = data.storageConfigured !== this.isStorageConfigured;
         this.isStorageConfigured = data.storageConfigured;
@@ -337,6 +355,7 @@ class RealtimeSyncManager {
   }
 
   public async fetchServerState(): Promise<{ state: Record<string, any> | null; storageConfigured: boolean }> {
+    const epochBefore = this.mutationEpoch;
     try {
       const params = new URLSearchParams({ clientId: this.clientId });
       const res = await fetch(`/api/state?${params.toString()}`, { cache: 'no-store' });
@@ -344,6 +363,9 @@ class RealtimeSyncManager {
         const data = await res.json();
         const configured = data.storageConfigured !== false;
         this.isStorageConfigured = configured;
+        if (this.mutationEpoch !== epochBefore || this.pendingMutations > 0) {
+          return { state: null, storageConfigured: configured };
+        }
         if (typeof data.revision === 'number') {
           this.lastServerRevision = data.revision;
         }
