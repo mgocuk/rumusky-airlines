@@ -1192,8 +1192,8 @@
       "titleEn": "Alpha Airline Welcomes Next-Generation Airbus A321neo to Fleet",
       "summary": "Daha sessiz, %20 daha az yakıt tüketen ve geniş kabin konforu sunan yeni A321neo uçağımız sefere hazır.",
       "summaryEn": "Our new A321neo aircraft offering quieter flight, 20% lower fuel burn and extra cabin space is ready for service.",
-      "content": "Alpha Airline olarak filomuzu en yeni havacılık teknolojileriyle genişletmeye devam ediyoruz. Teslim aldığımız TC-ALP tescilli Airbus A321neo (216 koltuk) ile TC-ALA ve TC-ALR tescilli Airbus A321LR (204 koltuk) uçaklarımız; Eco Ekonomi, Ekonomi ve Premium Ekonomi kabinleriyle konforlu seyahat deneyimi sunuyor.",
-      "contentEn": "Alpha Airline continues to expand its fleet with Airbus A321neo (216 seats) and Airbus A321LR (204 seats) featuring Eco Economy, Economy, and Premium Economy cabins.",
+      "content": "Alpha Airline olarak filomuzu en yeni havacılık teknolojileriyle genişletmeye devam ediyoruz. TC-ALP tescilli Airbus A321neo (216 koltuk), TC-ALA ve TC-ALR tescilli Airbus A321LR (204 koltuk) ile her destinasyona uçabilen TC-ALB tescilli Boeing 787-9 Dreamliner (264 koltuk) uçaklarımızla hizmet veriyoruz.",
+      "contentEn": "Alpha Airline expands its 4-aircraft fleet with Airbus A321neo (216 seats), Airbus A321LR (204 seats), and the universal-route Boeing 787-9 Dreamliner (264 seats).",
       "imageUrl": "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80",
       "category": "Filo",
       "publishedAt": "2026-11-05",
@@ -1443,6 +1443,51 @@
         "CDG",
         "STN"
       ]
+    },
+    {
+      "id": "ac-4",
+      "model": "Boeing 787-9 Dreamliner",
+      "registrationNumber": "TC-ALB",
+      "manufacturer": "Boeing",
+      "aircraftType": "Uzun Menzil • Tüm Destinasyonlar",
+      "totalCapacity": 264,
+      "premiumEconomyRows": 4,
+      "economyRows": 12,
+      "ecoEconomyRows": 28,
+      "seatsPerRow": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "isActive": true,
+      "imageUrl": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=80",
+      "cabinImageUrl": "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80",
+      "rangeKm": 14140,
+      "cruiseSpeedKmh": 903,
+      "wingspanM": 60.1,
+      "lengthM": 62.8,
+      "engineType": "GEnx-1B Ultra Uzun Menzil Sessiz TurboFan",
+      "features": [
+        "3 Kabin Sınıfı (24 Premium Economy / 72 Economy / 168 Eco Economy)",
+        "14.140 km Küresel Menzil — Tüm Destinasyonlara Uçuş Yetkisi",
+        "Elektronik Karartmalı Geniş Panoramik Pencereler",
+        "Uydu Bağlantılı Yüksek Hızlı Wi-Fi & Eğlence Sistemi",
+        "USB-C 60W Hızlı Şarj & HEPA Hava Filtresi"
+      ],
+      "description": "SAW, DXB, JED, HND, CDG ve STN dahil tüm destinasyonlara kısıtlama olmaksızın uçabilen 264 koltuklu (24 Premium Economy, 72 Economy, 168 Eco Economy) uzun menzilli Boeing uçağımız.",
+      "descriptionEn": "Our 264-seat Boeing 787-9 Dreamliner (24 Premium Economy, 72 Economy, 168 Eco Economy) authorized to operate across all destinations without restriction.",
+      "allowedDestinations": [
+        "SAW",
+        "DXB",
+        "JED",
+        "HND",
+        "CDG",
+        "STN",
+        "ALL"
+      ]
     }
   ],
   "infoPages": [
@@ -1458,8 +1503,8 @@
       "badgeEn": "Who We Are",
       "summary": "Gökyüzünde güven, modern havacılık standartları ve yüksek misafir memnuniyetiyle hizmetinizdeyiz.",
       "summaryEn": "Serving you with safety, modern aviation benchmarks, and supreme guest satisfaction.",
-      "content": "Alpha Airline, modern havacılık vizyonuyla kurulan, uluslararası güvenlik ve konfor standartlarını benimsemiş öncü bir hava yolu şirketidir. \n\nFilomuzda yer alan Airbus A321neo ve Airbus A321LR uçaklarımızla Eco Ekonomi, Ekonomi ve Premium Ekonomi kabin sınıflarında güvenli, konforlu ve zamanında varış garantili seyahatler sunuyoruz. Almatı (ALA) merkezli operasyonlarımız; İstanbul Sabiha Gökçen (SAW), Paris (CDG), Londra Stansted (STN), Dubai (DXB), Cidde (JED) ve Tokyo (HND) destinasyonlarına kesintisiz uçuş köprüleri kurmaktadır.\n\nVizyonumuz: Gökyüzünde misafirlerimize kendilerini evlerinde hissettiren sıcak, profesyonel ve yenilikçi bir seyahat ekosistemi oluşturmaktır.",
-      "contentEn": "Alpha Airline is a premier carrier built on modern aviation vision, embracing international standards of safety and comfort.\n\nWith our Airbus A321neo and Airbus A321LR fleet featuring Eco Economy, Economy, and Premium Economy cabins, we provide passengers with safe, comfortable, and punctual air travel. Our Almaty (ALA) hub connects Paris (CDG), Jeddah (JED), Istanbul Sabiha Gokcen (SAW), Dubai (DXB), Tokyo (HND), and London Stansted (STN).\n\nOur Vision: To cultivate a warm, professional, and tech-forward journey ecosystem where our guests feel truly at home in the skies.",
+      "content": "Alpha Airline, modern havacılık vizyonuyla kurulan, uluslararası güvenlik ve konfor standartlarını benimsemiş öncü bir hava yolu şirketidir. \n\nFilomuzda yer alan Airbus A321neo, Airbus A321LR ve Boeing 787-9 Dreamliner uçaklarımızla Eco Ekonomi, Ekonomi ve Premium Ekonomi kabin sınıflarında güvenli, konforlu ve zamanında varış garantili seyahatler sunuyoruz. Almatı (ALA) merkezli operasyonlarımız; İstanbul Sabiha Gökçen (SAW), Paris (CDG), Londra Stansted (STN), Dubai (DXB), Cidde (JED) ve Tokyo (HND) destinasyonlarına kesintisiz uçuş köprüleri kurmaktadır.\n\nVizyonumuz: Gökyüzünde misafirlerimize kendilerini evlerinde hissettiren sıcak, profesyonel ve yenilikçi bir seyahat ekosistemi oluşturmaktır.",
+      "contentEn": "Alpha Airline is a premier carrier built on modern aviation vision, embracing international standards of safety and comfort.\n\nWith our Airbus A321neo, Airbus A321LR, and Boeing 787-9 Dreamliner fleet featuring Eco Economy, Economy, and Premium Economy cabins, we provide passengers with safe, comfortable, and punctual air travel. Our Almaty (ALA) hub connects Paris (CDG), Jeddah (JED), Istanbul Sabiha Gokcen (SAW), Dubai (DXB), Tokyo (HND), and London Stansted (STN).\n\nOur Vision: To cultivate a warm, professional, and tech-forward journey ecosystem where our guests feel truly at home in the skies.",
       "lastUpdated": "2026-11-01"
     },
     {

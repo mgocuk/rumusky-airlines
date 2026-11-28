@@ -191,6 +191,38 @@ export const INITIAL_AIRCRAFTS: Aircraft[] = [
     descriptionEn:
       'A321LR #2 — Long-range 204-seat aircraft (12 Premium Economy, 54 Economy, 138 Eco Economy) operating 3 weekly round-trips on CDG (×1) & STN (×2).',
     allowedDestinations: ['HND', 'CDG', 'STN']
+  },
+  {
+    id: 'ac-4',
+    model: 'Boeing 787-9 Dreamliner',
+    registrationNumber: 'TC-ALB',
+    manufacturer: 'Boeing',
+    aircraftType: 'Uzun Menzil • Tüm Destinasyonlar',
+    totalCapacity: 264,
+    premiumEconomyRows: 4,
+    economyRows: 12,
+    ecoEconomyRows: 28,
+    seatsPerRow: ['A', 'B', 'C', 'D', 'E', 'F'],
+    isActive: true,
+    imageUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=80',
+    cabinImageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
+    rangeKm: 14140,
+    cruiseSpeedKmh: 903,
+    wingspanM: 60.1,
+    lengthM: 62.8,
+    engineType: 'GEnx-1B Ultra Uzun Menzil Sessiz TurboFan',
+    features: [
+      '3 Kabin Sınıfı (24 Premium Economy / 72 Economy / 168 Eco Economy)',
+      '14.140 km Küresel Menzil — Tüm Destinasyonlara Uçuş Yetkisi',
+      'Elektronik Karartmalı Geniş Panoramik Pencereler',
+      'Uydu Bağlantılı Yüksek Hızlı Wi-Fi & Eğlence Sistemi',
+      'USB-C 60W Hızlı Şarj & HEPA Hava Filtresi'
+    ],
+    description:
+      'SAW, DXB, JED, HND, CDG ve STN dahil tüm destinasyonlara kısıtlama olmaksızın uçabilen 264 koltuklu (24 Premium Economy, 72 Economy, 168 Eco Economy) uzun menzilli Boeing uçağımız.',
+    descriptionEn:
+      'Our 264-seat Boeing 787-9 Dreamliner (24 Premium Economy, 72 Economy, 168 Eco Economy) authorized to operate across all destinations without restriction.',
+    allowedDestinations: ['SAW', 'DXB', 'JED', 'HND', 'CDG', 'STN', 'ALL']
   }
 ];
 

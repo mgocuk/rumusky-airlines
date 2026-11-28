@@ -1,14 +1,19 @@
 import { Aircraft, Airport } from '../types';
 
-export type FleetVariant = 'A321neo' | 'A321LR';
+export type FleetVariant = 'A321neo' | 'A321LR' | 'Boeing';
 
 export const HUB_IATA: string;
 export const A321NEO_DESTINATIONS: string[];
 export const A321LR_DESTINATIONS: string[];
+export const ALL_CORE_DESTINATIONS: string[];
 
 export function getAircraftVariant(
   aircraftOrModel?: Partial<Aircraft> | string | null
 ): FleetVariant;
+
+export function isUniversalAircraft(
+  aircraftOrModel?: Partial<Aircraft> | string | null
+): boolean;
 
 export function getAllowedDestinationsForAircraft(
   aircraftOrModel?: Partial<Aircraft> | string | null

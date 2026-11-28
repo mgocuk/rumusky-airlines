@@ -121,12 +121,12 @@ export const INITIAL_INFO_PAGES: InfoPage[] = [
     summaryEn: 'Serving you with safety, modern aviation benchmarks, and supreme guest satisfaction.',
     content: `Alpha Airline, modern havacılık vizyonuyla kurulan, uluslararası güvenlik ve konfor standartlarını benimsemiş öncü bir hava yolu şirketidir. 
 
-Filomuzda yer alan Airbus A321neo ve Airbus A321LR uçaklarımızla Eco Ekonomi, Ekonomi ve Premium Ekonomi kabin sınıflarında güvenli, konforlu ve zamanında varış garantili seyahatler sunuyoruz. Almatı (ALA) merkezli operasyonlarımız; İstanbul Sabiha Gökçen (SAW), Paris (CDG), Londra Stansted (STN), Dubai (DXB), Cidde (JED) ve Tokyo (HND) destinasyonlarına kesintisiz uçuş köprüleri kurmaktadır.
+Filomuzda yer alan Airbus A321neo, Airbus A321LR ve Boeing 787-9 Dreamliner uçaklarımızla Eco Ekonomi, Ekonomi ve Premium Ekonomi kabin sınıflarında güvenli, konforlu ve zamanında varış garantili seyahatler sunuyoruz. Almatı (ALA) merkezli operasyonlarımız; İstanbul Sabiha Gökçen (SAW), Paris (CDG), Londra Stansted (STN), Dubai (DXB), Cidde (JED) ve Tokyo (HND) destinasyonlarına kesintisiz uçuş köprüleri kurmaktadır.
 
 Vizyonumuz: Gökyüzünde misafirlerimize kendilerini evlerinde hissettiren sıcak, profesyonel ve yenilikçi bir seyahat ekosistemi oluşturmaktır.`,
     contentEn: `Alpha Airline is a premier carrier built on modern aviation vision, embracing international standards of safety and comfort.
 
-With our Airbus A321neo and Airbus A321LR fleet featuring Eco Economy, Economy, and Premium Economy cabins, we provide passengers with safe, comfortable, and punctual air travel. Our Almaty (ALA) hub connects Paris (CDG), Jeddah (JED), Istanbul Sabiha Gokcen (SAW), Dubai (DXB), Tokyo (HND), and London Stansted (STN).
+With our Airbus A321neo, Airbus A321LR, and Boeing 787-9 Dreamliner fleet featuring Eco Economy, Economy, and Premium Economy cabins, we provide passengers with safe, comfortable, and punctual air travel. Our Almaty (ALA) hub connects Paris (CDG), Jeddah (JED), Istanbul Sabiha Gokcen (SAW), Dubai (DXB), Tokyo (HND), and London Stansted (STN).
 
 Our Vision: To cultivate a warm, professional, and tech-forward journey ecosystem where our guests feel truly at home in the skies.`,
     lastUpdated: '2026-11-01'
@@ -676,8 +676,8 @@ export const INITIAL_NEWS: NewsItem[] = [
     titleEn: 'Alpha Airline Welcomes Next-Generation Airbus A321neo to Fleet',
     summary: 'Daha sessiz, %20 daha az yakıt tüketen ve geniş kabin konforu sunan yeni A321neo uçağımız sefere hazır.',
     summaryEn: 'Our new A321neo aircraft offering quieter flight, 20% lower fuel burn and extra cabin space is ready for service.',
-    content: 'Alpha Airline olarak filomuzu en yeni havacılık teknolojileriyle genişletmeye devam ediyoruz. Teslim aldığımız TC-ALP tescilli Airbus A321neo (216 koltuk) ile TC-ALA ve TC-ALR tescilli Airbus A321LR (204 koltuk) uçaklarımız; Eco Ekonomi, Ekonomi ve Premium Ekonomi kabinleriyle konforlu seyahat deneyimi sunuyor.',
-    contentEn: 'Alpha Airline continues to expand its fleet with Airbus A321neo (216 seats) and Airbus A321LR (204 seats) featuring Eco Economy, Economy, and Premium Economy cabins.',
+    content: 'Alpha Airline olarak filomuzu en yeni havacılık teknolojileriyle genişletmeye devam ediyoruz. TC-ALP tescilli Airbus A321neo (216 koltuk), TC-ALA ve TC-ALR tescilli Airbus A321LR (204 koltuk) ile her destinasyona uçabilen TC-ALB tescilli Boeing 787-9 Dreamliner (264 koltuk) uçaklarımızla hizmet veriyoruz.',
+    contentEn: 'Alpha Airline expands its 4-aircraft fleet with Airbus A321neo (216 seats), Airbus A321LR (204 seats), and the universal-route Boeing 787-9 Dreamliner (264 seats).',
     imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
     category: 'Filo',
     publishedAt: '2026-11-05',

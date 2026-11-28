@@ -174,6 +174,32 @@ const AIRCRAFT_TEMPLATES = [
     ],
     desc: 'HND, CDG ve STN uzun menzil hatlarında görev yapan 204 koltuklu uzun menzilli dar gövde uçağı.',
     descEn: 'Long-range 204-seat narrow-body aircraft serving HND, CDG & STN routes.'
+  },
+  {
+    name: 'Boeing 787-9 Dreamliner (264 Koltuk • Tüm Hatlar)',
+    model: 'Boeing 787-9 Dreamliner',
+    manufacturer: 'Boeing',
+    type: 'Geniş Gövde (Wide-Body • Tüm Destinasyonlar)',
+    premiumEconomyRows: 4,
+    economyRows: 12,
+    ecoEconomyRows: 28,
+    seatsPerRow: 'A, B, C, D, E, F',
+    rangeKm: 14140,
+    speedKmh: 903,
+    wingspan: 60.1,
+    length: 62.8,
+    engine: 'GEnx-1B Ultra Uzun Menzil Sessiz TurboFan',
+    imageUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=80',
+    cabinImageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
+    features: [
+      '3 Kabin Sınıfı (24 Premium Economy / 72 Economy / 168 Eco Economy)',
+      '14.140 km Küresel Menzil — Tüm Destinasyonlara Uçuş Yetkisi',
+      'Elektronik Karartmalı Geniş Panoramik Pencereler',
+      'Uydu Bağlantılı Hızlı Wi-Fi',
+      'USB-C 60W Hızlı Şarj'
+    ],
+    desc: 'Tüm destinasyonlara (SAW, DXB, JED, HND, CDG, STN) kısıtlamasız uçabilen 264 koltuklu Boeing Dreamliner uçağı.',
+    descEn: 'Universal-route 264-seat Boeing Dreamliner authorized for every destination without restriction.'
   }
 ];
 
@@ -550,11 +576,25 @@ export const AdminDashboard: React.FC = () => {
   }));
 
   // Handlers
-  const applySuggestedFaresForVariant = (variant: 'A321neo' | 'A321LR') => {
-    if (variant === 'A321LR') {
+  const applySuggestedFaresForVariant = (
+    variant: 'A321neo' | 'A321LR' | 'Boeing',
+    originCode?: string,
+    destCode?: string
+  ) => {
+    const isLongRoute =
+      variant === 'A321LR' ||
+      (variant === 'Boeing' &&
+        (A321LR_DESTINATIONS.includes((originCode || '').toUpperCase()) ||
+          A321LR_DESTINATIONS.includes((destCode || '').toUpperCase())));
+
+    if (isLongRoute) {
       setNewEcoEconomyPrice(4790);
       setNewEconomyPrice(5990);
       setNewPremiumEconomyPrice(8990);
+    } else if (variant === 'Boeing') {
+      setNewEcoEconomyPrice(2990);
+      setNewEconomyPrice(3790);
+      setNewPremiumEconomyPrice(5690);
     } else {
       setNewEcoEconomyPrice(2590);
       setNewEconomyPrice(3290);
@@ -585,7 +625,7 @@ export const AdminDashboard: React.FC = () => {
       const compatAcs = getCompatibleAircraftsForRoute(newOriginIata, nextDest, aircrafts);
       if (compatAcs.length > 0 && !compatAcs.some((a) => a.id === newAircraftId)) {
         setNewAircraftId(compatAcs[0].id);
-        applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]));
+        applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]), newOriginIata, nextDest);
       }
     }
   };
@@ -594,7 +634,6 @@ export const AdminDashboard: React.FC = () => {
     setNewAircraftId(aircraftId);
     const ac = aircrafts.find((a) => a.id === aircraftId);
     if (!ac) return;
-    applySuggestedFaresForVariant(getAircraftVariant(ac));
 
     if (flightAssignMode === 'by_aircraft') {
       const allowedOrigins = getAllowedAirportsForAircraft(ac, airports);
@@ -604,9 +643,13 @@ export const AdminDashboard: React.FC = () => {
       setNewOriginIata(nextOrigin);
 
       const validDests = getValidDestinationsForOriginAndAircraft(nextOrigin, ac, airports);
-      if (!validDests.some((a) => a.iataCode === newDestIata)) {
-        setNewDestIata(validDests[0]?.iataCode || '');
-      }
+      const nextDest = validDests.some((a) => a.iataCode === newDestIata)
+        ? newDestIata
+        : (validDests[0]?.iataCode || '');
+      setNewDestIata(nextDest);
+      applySuggestedFaresForVariant(getAircraftVariant(ac), nextOrigin, nextDest);
+    } else {
+      applySuggestedFaresForVariant(getAircraftVariant(ac), newOriginIata, newDestIata);
     }
   };
 
@@ -615,9 +658,11 @@ export const AdminDashboard: React.FC = () => {
     if (flightAssignMode === 'by_aircraft') {
       const ac = aircrafts.find((a) => a.id === newAircraftId) || aircrafts[0];
       const validDests = getValidDestinationsForOriginAndAircraft(originIata, ac, airports);
-      if (!validDests.some((a) => a.iataCode === newDestIata)) {
-        setNewDestIata(validDests[0]?.iataCode || '');
-      }
+      const nextDest = validDests.some((a) => a.iataCode === newDestIata)
+        ? newDestIata
+        : (validDests[0]?.iataCode || '');
+      setNewDestIata(nextDest);
+      if (ac) applySuggestedFaresForVariant(getAircraftVariant(ac), originIata, nextDest);
       return;
     }
 
@@ -630,7 +675,7 @@ export const AdminDashboard: React.FC = () => {
     const compatAcs = getCompatibleAircraftsForRoute(originIata, nextDest, aircrafts);
     if (compatAcs.length > 0 && !compatAcs.some((a) => a.id === newAircraftId)) {
       setNewAircraftId(compatAcs[0].id);
-      applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]));
+      applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]), originIata, nextDest);
     }
   };
 
@@ -640,8 +685,11 @@ export const AdminDashboard: React.FC = () => {
       const compatAcs = getCompatibleAircraftsForRoute(newOriginIata, destIata, aircrafts);
       if (compatAcs.length > 0 && !compatAcs.some((a) => a.id === newAircraftId)) {
         setNewAircraftId(compatAcs[0].id);
-        applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]));
+        applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]), newOriginIata, destIata);
       }
+    } else {
+      const ac = aircrafts.find((a) => a.id === newAircraftId);
+      if (ac) applySuggestedFaresForVariant(getAircraftVariant(ac), newOriginIata, destIata);
     }
   };
 
@@ -3489,7 +3537,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Fleet-Route Restriction Rules Strip */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
               <div className="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 flex items-start gap-3 text-xs">
                 <Plane className="w-4 h-4 text-brand-blue shrink-0 mt-0.5" />
                 <div>
@@ -3505,6 +3553,15 @@ export const AdminDashboard: React.FC = () => {
                   <div className="font-extrabold text-brand-navy">Airbus A321LR (204 Koltuk • Uzun Menzil)</div>
                   <div className="text-slate-600 mt-0.5">
                     Yalnızca <b>HND</b> (Tokyo), <b>CDG</b> (Paris) ve <b>STN</b> (Londra) destinasyonları için kullanılabilir.
+                  </div>
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-start gap-3 text-xs">
+                <Plane className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-extrabold text-brand-navy">Boeing 787-9 Dreamliner (264 Koltuk)</div>
+                  <div className="text-slate-600 mt-0.5">
+                    Kısıtlama olmaksızın <b>tüm destinasyonlara</b> (SAW, DXB, JED, HND, CDG, STN ve her yere) uçabilir.
                   </div>
                 </div>
               </div>
@@ -4257,18 +4314,21 @@ export const AdminDashboard: React.FC = () => {
                       const variant = getAircraftVariant(ac);
                       const allowed = getAllowedDestinationsForAircraft(ac);
                       const isLR = variant === 'A321LR';
+                      const isBoeing = variant === 'Boeing';
                       return (
                         <div className={`p-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
-                          isLR
+                          isBoeing
+                            ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+                            : isLR
                             ? 'bg-amber-50/70 border-amber-200 text-amber-900'
                             : 'bg-sky-50/70 border-sky-200 text-brand-navy'
                         }`}>
                           <span className="font-extrabold flex items-center gap-1.5">
-                            <MapPin className={`w-3.5 h-3.5 ${isLR ? 'text-amber-700' : 'text-brand-blue'}`} />
+                            <MapPin className={`w-3.5 h-3.5 ${isBoeing ? 'text-emerald-700' : isLR ? 'text-amber-700' : 'text-brand-blue'}`} />
                             <span>Yetkili Destinasyonlar:</span>
                           </span>
                           <span className="font-mono font-black text-[11px]">
-                            {HUB_IATA} ⇄ {allowed.join(' • ')}
+                            {isBoeing ? 'Tüm Destinasyonlar (Her Yere Uçabilir)' : `${HUB_IATA} ⇄ ${allowed.join(' • ')}`}
                           </span>
                         </div>
                       );
@@ -4467,12 +4527,7 @@ export const AdminDashboard: React.FC = () => {
         const availableOriginAirports =
           flightAssignMode === 'by_aircraft'
             ? getAllowedAirportsForAircraft(selectedAc, airports)
-            : airports.filter(
-                (a) =>
-                  a.iataCode === HUB_IATA ||
-                  A321NEO_DESTINATIONS.includes(a.iataCode) ||
-                  A321LR_DESTINATIONS.includes(a.iataCode)
-              );
+            : airports;
 
         const availableDestAirports =
           flightAssignMode === 'by_aircraft'
@@ -4486,7 +4541,12 @@ export const AdminDashboard: React.FC = () => {
 
         const routeVariant = getRequiredVariantForRoute(newOriginIata, newDestIata);
         const acVariant = getAircraftVariant(selectedAc);
-        const activeRuleVariant = flightAssignMode === 'by_route' ? (routeVariant || acVariant) : acVariant;
+        const activeRuleVariant =
+          acVariant === 'Boeing'
+            ? 'Boeing'
+            : flightAssignMode === 'by_route'
+            ? (routeVariant || acVariant)
+            : acVariant;
         const routeCheck = validateFleetRouteAssignment(selectedAc, newOriginIata, newDestIata);
 
         const aircraftSelectBox = (
@@ -4499,11 +4559,20 @@ export const AdminDashboard: React.FC = () => {
               onChange={(e) => handleSelectFlightAircraft(e.target.value)}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
             >
-              {availableAircrafts.map((ac) => (
-                <option key={ac.id} value={ac.id}>
-                  {ac.model} ({ac.registrationNumber}) — {getAircraftVariant(ac) === 'A321LR' ? 'HND/CDG/STN' : 'SAW/DXB/JED'}
-                </option>
-              ))}
+              {availableAircrafts.map((ac) => {
+                const v = getAircraftVariant(ac);
+                const badge =
+                  v === 'Boeing'
+                    ? 'Tüm Hatlar (Her Yere Uçabilir)'
+                    : v === 'A321LR'
+                    ? 'HND/CDG/STN'
+                    : 'SAW/DXB/JED';
+                return (
+                  <option key={ac.id} value={ac.id}>
+                    {ac.model} ({ac.registrationNumber}) — {badge}
+                  </option>
+                );
+              })}
             </select>
           </div>
         );
@@ -4611,12 +4680,16 @@ export const AdminDashboard: React.FC = () => {
               <div className={`p-3 rounded-xl border text-[11px] font-semibold ${
                 !routeCheck.valid
                   ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : activeRuleVariant === 'Boeing'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                   : activeRuleVariant === 'A321LR'
                   ? 'bg-amber-50 border-amber-200 text-amber-900'
                   : 'bg-sky-50 border-sky-200 text-brand-navy'
               }`}>
                 {!routeCheck.valid ? (
                   <span>⚠️ {routeCheck.reason}</span>
+                ) : activeRuleVariant === 'Boeing' ? (
+                  <span>✓ Boeing 787-9 Dreamliner: Kısıtlama olmaksızın <b>tüm destinasyonlar</b> (SAW, DXB, JED, HND, CDG, STN ve yeni hatlar) için kullanılabilir.</span>
                 ) : activeRuleVariant === 'A321LR' ? (
                   <span>✓ Airbus A321LR: Yalnızca <b>Tokyo (HND)</b>, <b>Paris (CDG)</b> ve <b>Londra (STN)</b> destinasyonları ile eşleştirilir.</span>
                 ) : (

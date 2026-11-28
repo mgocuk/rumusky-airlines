@@ -162,7 +162,7 @@ const STORAGE_KEYS = {
   USER: 'rumusky_user'
 };
 
-const DATA_SCHEMA_VERSION = 'alpha-v3-3cabin-6dest';
+const DATA_SCHEMA_VERSION = 'alpha-v4-4fleet-boeing';
 const SCHEMA_VERSION_KEY = 'alpha_schema_version';
 
 function ensureLatestSchemaCache() {
@@ -227,12 +227,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (saved) {
       try {
         const parsed: Aircraft[] = JSON.parse(saved);
-        const isLegacyFleet = parsed.some(
-          (ac) =>
-            ac.ecoEconomyRows === undefined ||
-            ac.premiumEconomyRows === undefined ||
-            /Boeing/i.test(ac.manufacturer)
-        );
+        const isLegacyFleet =
+          parsed.some(
+            (ac) =>
+              ac.ecoEconomyRows === undefined ||
+              ac.premiumEconomyRows === undefined ||
+              /737-800/i.test(ac.model || '')
+          ) ||
+          !parsed.some((ac) => /Boeing/i.test(ac.manufacturer || '') && ac.ecoEconomyRows !== undefined);
         if (!isLegacyFleet && parsed.length > 0) return parsed;
       } catch {
         // fallback
@@ -476,12 +478,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const hasLegacyFleet =
       Array.isArray(serverState.aircrafts) &&
-      serverState.aircrafts.some(
+      (serverState.aircrafts.some(
         (ac: any) =>
           ac.ecoEconomyRows === undefined ||
           ac.premiumEconomyRows === undefined ||
-          /Boeing/i.test(ac.manufacturer)
-      );
+          /737-800/i.test(ac.model || '')
+      ) ||
+        !serverState.aircrafts.some(
+          (ac: any) => /Boeing/i.test(ac.manufacturer || '') && ac.ecoEconomyRows !== undefined
+        ));
 
     const hasLegacySchema = hasLegacyFlights || hasLegacyAirports || hasLegacyFleet;
     const freshFlights = getInitialFlights();

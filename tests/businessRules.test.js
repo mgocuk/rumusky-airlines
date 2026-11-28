@@ -171,4 +171,24 @@ describe('Alpha Airline Business Rules & Core Validation Tests', () => {
     assert.strictEqual(rejected.state.flights.length, 0);
   });
 
+  test('Rule 8: Her yere ucabilen 4. Boeing ucagi tum destinasyonlara atanabilmeli', () => {
+    const sampleFleetWithBoeing = [
+      { id: 'ac-1', model: 'Airbus A321neo', manufacturer: 'Airbus', rangeKm: 6500 },
+      { id: 'ac-2', model: 'Airbus A321LR', manufacturer: 'Airbus', rangeKm: 7400 },
+      { id: 'ac-3', model: 'Airbus A321LR', manufacturer: 'Airbus', rangeKm: 7400 },
+      { id: 'ac-4', model: 'Boeing 787-9 Dreamliner', manufacturer: 'Boeing', rangeKm: 14140 }
+    ];
+
+    assert.strictEqual(validateFleetRouteAssignment(sampleFleetWithBoeing[3], 'ALA', 'SAW').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment(sampleFleetWithBoeing[3], 'ALA', 'HND').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment(sampleFleetWithBoeing[3], 'SAW', 'HND').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment(sampleFleetWithBoeing[3], 'ALA', 'ESB').valid, true);
+
+    const crossRouteCompat = getCompatibleAircraftsForRoute('SAW', 'HND', sampleFleetWithBoeing);
+    assert.deepStrictEqual(crossRouteCompat.map((a) => a.id), ['ac-4']);
+
+    const sawCompat = getCompatibleAircraftsForRoute('ALA', 'SAW', sampleFleetWithBoeing);
+    assert.deepStrictEqual(sawCompat.map((a) => a.id), ['ac-1', 'ac-4']);
+  });
+
 });
