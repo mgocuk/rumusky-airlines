@@ -17,6 +17,22 @@ export const CheckinView: React.FC = () => {
     setError(null);
 
     const booking = findBooking(pnr, surname);
+    if (booking?.status === 'pending') {
+      setError(
+        language === 'tr'
+          ? 'Rezervasyonunuz şu anda yönetici onayı beklemektedir. Onaylandıktan sonra online check-in yapabilirsiniz.'
+          : 'Your booking is currently awaiting administrator approval. Online check-in is available once approved.'
+      );
+      return;
+    }
+    if (booking?.status === 'cancelled') {
+      setError(
+        language === 'tr'
+          ? 'Bu rezervasyon iptal edilmiştir. Online check-in yapılamaz.'
+          : 'This booking has been cancelled and is not eligible for check-in.'
+      );
+      return;
+    }
     if (booking) {
       const flight = flights.find((f) => f.id === booking.flightId);
       if (flight && new Date(flight.departureTime).getTime() <= Date.now()) {

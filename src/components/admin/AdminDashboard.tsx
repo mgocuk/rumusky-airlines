@@ -215,6 +215,8 @@ export const AdminDashboard: React.FC = () => {
     updateFlightStatus,
     cancelFlight,
     cancelBooking,
+    approveBooking,
+    approveAllPendingBookings,
     clearAllBookings,
     syncAllFlights,
     resetAllData,
@@ -277,7 +279,7 @@ export const AdminDashboard: React.FC = () => {
 
   // Bookings Filter and Detail state
   const [bookingSearch, setBookingSearch] = useState('');
-  const [bookingFilterStatus, setBookingFilterStatus] = useState<'all' | 'confirmed' | 'cancelled'>('all');
+  const [bookingFilterStatus, setBookingFilterStatus] = useState<'all' | 'pending' | 'confirmed' | 'cancelled'>('all');
   const [selectedBookingModal, setSelectedBookingModal] = useState<Booking | null>(null);
 
   // New Aircraft Form states
@@ -501,6 +503,8 @@ export const AdminDashboard: React.FC = () => {
   const [seatHoldMinutes, setSeatHoldMinutes] = useState(10);
 
   // Live Analytics Calculations
+  const pendingBookings = bookings.filter((b) => b.status === 'pending');
+
   const totalRevenue = bookings
     .filter((b) => b.status === 'confirmed')
     .reduce((sum, b) => sum + b.totalAmount, 0);
@@ -1046,6 +1050,11 @@ export const AdminDashboard: React.FC = () => {
               >
                 <tab.icon className="w-4 h-4" />
                 <span>{tab.label}</span>
+                {tab.id === 'bookings' && pendingBookings.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white animate-pulse">
+                    {pendingBookings.length} Bekliyor
+                  </span>
+                )}
                 {!isPermitted && <Lock className="w-3 h-3 text-slate-400 ml-1" />}
               </button>
             );
@@ -1106,6 +1115,87 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
+            {/* Pending Approvals Queue Card */}
+            {pendingBookings.length > 0 && hasPermission('manage_bookings') && (
+              <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-5 shadow-subtle space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                      <Clock className="w-5 h-5 animate-pulse" />
+                    </div>
+                    <div>
+                      <h4 className="font-heading font-extrabold text-base text-brand-navy">
+                        Onay Bekleyen Bilet Talepleri ({pendingBookings.length})
+                      </h4>
+                      <p className="text-xs text-amber-900/80">
+                        Müşteriler ödeme ekranını geçti ve onayınızı bekliyor. Onayladığınız anda biletleri ekranlarında görünür hale gelir.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      approveAllPendingBookings();
+                      showToast(`${pendingBookings.length} bekleyen rezervasyon onaylandı!`, 'success');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    <span>Tümünü Onayla ({pendingBookings.length})</span>
+                  </button>
+                </div>
+
+                <div className="divide-y divide-amber-200/80 bg-white rounded-xl border border-amber-200 overflow-hidden">
+                  {pendingBookings.map((b) => {
+                    const flight = flights.find((f) => f.id === b.flightId);
+                    const depTime = flight?.departureTime ? flight.departureTime.split('T')[1].substring(0, 5) : '--:--';
+                    const depDate = flight?.departureTime ? flight.departureTime.split('T')[0] : '';
+                    return (
+                      <div key={b.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="font-mono font-black text-amber-900 bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300">
+                            {b.pnr}
+                          </span>
+                          <div>
+                            <div className="font-extrabold text-brand-navy">
+                              {b.passengers.map((p) => `${p.firstName} ${p.lastName} (${p.selectedSeat || 'TBA'})`).join(', ')}
+                            </div>
+                            <div className="text-[11px] text-slate-600">
+                              {flight?.flightNumber} • {flight?.originAirport.iataCode} ➔ {flight?.destinationAirport.iataCode} • {depDate} {depTime} • <b>{b.totalAmount.toLocaleString('tr-TR')} ₺</b>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              approveBooking(b.id);
+                              showToast(`${b.pnr} PNR'lı bilet onaylandı! Müşteri ekranında görünür hale geldi.`, 'success');
+                            }}
+                            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                          >
+                            <CheckCircle className="w-3.5 h-3.5" />
+                            <span>Onayla</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              cancelBooking(b.id);
+                              showToast(`${b.pnr} talebi reddedildi.`, 'error');
+                            }}
+                            className="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-colors cursor-pointer"
+                          >
+                            Reddet
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
               <div className="bg-white p-5 rounded-2xl border border-brand-border shadow-subtle">
                 <div className="flex items-center justify-between text-brand-muted text-xs font-bold mb-2">
@@ -1115,8 +1205,11 @@ export const AdminDashboard: React.FC = () => {
                 <div className="text-3xl font-black font-heading text-brand-navy">
                   {bookings.length}
                 </div>
-                <div className="text-[11px] text-emerald-600 mt-1 font-semibold">
-                  {bookings.filter((b) => b.status === 'confirmed').length} Onaylı Bilet
+                <div className="text-[11px] mt-1 font-semibold flex flex-wrap gap-2">
+                  <span className="text-emerald-600">{bookings.filter((b) => b.status === 'confirmed').length} Onaylı</span>
+                  {pendingBookings.length > 0 && (
+                    <span className="text-amber-700">• {pendingBookings.length} Onay Bekliyor</span>
+                  )}
                 </div>
               </div>
 
@@ -1279,11 +1372,29 @@ export const AdminDashboard: React.FC = () => {
                             </td>
                             <td className="py-3 px-3 text-right">
                               <div className="font-black text-brand-navy">{b.totalAmount.toLocaleString('tr-TR')} ₺</div>
-                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                                b.status === 'confirmed' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                              }`}>
-                                {b.status === 'confirmed' ? 'ONAYLI' : 'İPTAL'}
-                              </span>
+                              <div className="flex items-center justify-end gap-1.5 mt-0.5">
+                                <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                                  b.status === 'confirmed'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : b.status === 'pending'
+                                    ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                    : 'bg-rose-50 text-rose-700'
+                                }`}>
+                                  {b.status === 'confirmed' ? 'ONAYLI' : b.status === 'pending' ? 'ONAY BEKLİYOR' : 'İPTAL'}
+                                </span>
+                                {b.status === 'pending' && hasPermission('manage_bookings') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      approveBooking(b.id);
+                                      showToast(`${b.pnr} PNR'lı bilet onaylandı!`, 'success');
+                                    }}
+                                    className="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-black cursor-pointer"
+                                  >
+                                    Onayla
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         );
@@ -3391,6 +3502,19 @@ export const AdminDashboard: React.FC = () => {
                       </button>
                       <button
                         type="button"
+                        onClick={() => setBookingFilterStatus('pending')}
+                        className={`px-3 py-1.5 rounded-lg transition-all ${
+                          bookingFilterStatus === 'pending'
+                            ? 'bg-amber-500 text-white shadow-xs'
+                            : pendingBookings.length > 0
+                            ? 'text-amber-700 hover:bg-amber-50'
+                            : 'text-slate-500 hover:text-brand-navy'
+                        }`}
+                      >
+                        Onay Bekleyen ({pendingBookings.length})
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setBookingFilterStatus('confirmed')}
                         className={`px-3 py-1.5 rounded-lg transition-all ${
                           bookingFilterStatus === 'confirmed'
@@ -3412,6 +3536,20 @@ export const AdminDashboard: React.FC = () => {
                         İptal Edilenler ({bookings.filter((b) => b.status === 'cancelled').length})
                       </button>
                     </div>
+
+                    {pendingBookings.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          approveAllPendingBookings();
+                          showToast(`${pendingBookings.length} bekleyen rezervasyon onaylandı!`, 'success');
+                        }}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        <span>Tüm Bekleyenleri Onayla ({pendingBookings.length})</span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -3620,14 +3758,29 @@ export const AdminDashboard: React.FC = () => {
                                 <span className={`px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase inline-block ${
                                   b.status === 'confirmed'
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : b.status === 'pending'
+                                    ? 'bg-amber-50 text-amber-800 border border-amber-300'
                                     : 'bg-rose-50 text-rose-700 border border-rose-200'
                                 }`}>
-                                  {b.status === 'confirmed' ? 'Onaylı Bilet' : 'İptal Edildi'}
+                                  {b.status === 'confirmed' ? 'Onaylı Bilet' : b.status === 'pending' ? 'Onay Bekliyor' : 'İptal Edildi'}
                                 </span>
                               </td>
 
                               {/* İşlemler */}
                               <td className="p-4 align-top text-right space-y-1.5">
+                                {b.status === 'pending' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      approveBooking(b.id);
+                                      showToast(`${b.pnr} PNR'lı bilet onaylandı! Müşterinin bileti görünür hale geldi.`, 'success');
+                                    }}
+                                    className="w-full px-2.5 py-1.5 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-2xs"
+                                  >
+                                    <CheckCircle className="w-3.5 h-3.5" />
+                                    <span>Onayla</span>
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => setSelectedBookingModal(b)}
@@ -3635,7 +3788,7 @@ export const AdminDashboard: React.FC = () => {
                                 >
                                   Detay & Biniş Kartı
                                 </button>
-                                {b.status === 'confirmed' && (
+                                {b.status !== 'cancelled' && (
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -3644,7 +3797,7 @@ export const AdminDashboard: React.FC = () => {
                                     }}
                                     className="w-full px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                                   >
-                                    Bileti İptal Et
+                                    {b.status === 'pending' ? 'Reddet / İptal Et' : 'Bileti İptal Et'}
                                   </button>
                                 )}
                               </td>
@@ -3659,8 +3812,9 @@ export const AdminDashboard: React.FC = () => {
 
               {/* Bilet Detay / Biniş Kartı Modalı */}
               {selectedBookingModal && (() => {
-                const modalFlight = flights.find((f) => f.id === selectedBookingModal.flightId);
-                const modalTickets = tickets.filter((t: TicketType) => t.bookingId === selectedBookingModal.id);
+                const liveModalBooking = bookings.find((x) => x.id === selectedBookingModal.id) || selectedBookingModal;
+                const modalFlight = flights.find((f) => f.id === liveModalBooking.flightId);
+                const modalTickets = tickets.filter((t: TicketType) => t.bookingId === liveModalBooking.id);
 
                 return (
                   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
@@ -3673,7 +3827,7 @@ export const AdminDashboard: React.FC = () => {
                               Bilet & Sefer Detay Manifestosu
                             </h4>
                             <span className="text-xs text-sky-300 font-mono font-bold">
-                              PNR: {selectedBookingModal.pnr}
+                              PNR: {liveModalBooking.pnr}
                             </span>
                           </div>
                         </div>
@@ -3741,7 +3895,7 @@ export const AdminDashboard: React.FC = () => {
                             Biletli Yolcu Listesi & Koltuklar:
                           </span>
                           <div className="space-y-2">
-                            {selectedBookingModal.passengers.map((p: Passenger, idx: number) => {
+                            {liveModalBooking.passengers.map((p: Passenger, idx: number) => {
                               const tkt = modalTickets[idx] || modalTickets[0];
                               return (
                                 <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
@@ -3772,20 +3926,33 @@ export const AdminDashboard: React.FC = () => {
                         <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-200">
                           <div>
                             <span className="text-slate-400 block text-[10px]">İletişim:</span>
-                            <strong className="text-brand-navy block">{selectedBookingModal.contactEmail}</strong>
-                            <span className="text-slate-500 font-mono">{selectedBookingModal.contactPhone}</span>
+                            <strong className="text-brand-navy block">{liveModalBooking.contactEmail}</strong>
+                            <span className="text-slate-500 font-mono">{liveModalBooking.contactPhone}</span>
                           </div>
 
                           <div className="text-right">
                             <span className="text-slate-400 block text-[10px]">Toplam Ödenen:</span>
                             <span className="text-lg font-black text-brand-navy">
-                              {selectedBookingModal.totalAmount.toLocaleString('tr-TR')} ₺
+                              {liveModalBooking.totalAmount.toLocaleString('tr-TR')} ₺
                             </span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end">
+                      <div className="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex items-center justify-end gap-2">
+                        {liveModalBooking.status === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              approveBooking(liveModalBooking.id);
+                              showToast(`${liveModalBooking.pnr} PNR'lı bilet onaylandı! Müşterinin bileti görünür hale geldi.`, 'success');
+                            }}
+                            className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            <span>Bileti Onayla</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedBookingModal(null)}

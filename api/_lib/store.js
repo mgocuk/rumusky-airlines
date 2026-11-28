@@ -210,6 +210,27 @@ async function applyRedisAction(action) {
       meta.flights = meta.flights.map((f) => (f.id === updatedFlight.id ? { ...f, ...updatedFlight } : f));
       commands.push(['SET', KEYS.META, JSON.stringify(meta)]);
     }
+  } else if (type === 'BOOKING_APPROVED') {
+    const { bookingId } = payload || {};
+    if (bookingId) {
+      const readRes = await redisPipeline([['HGET', KEYS.BOOKINGS, bookingId]]);
+      const targetBooking = parseJsonSafe(readRes[0]?.result, null);
+      if (targetBooking) {
+        targetBooking.status = 'confirmed';
+        commands.push(['HSET', KEYS.BOOKINGS, bookingId, JSON.stringify(targetBooking)]);
+      }
+    }
+  } else if (type === 'BOOKINGS_APPROVED_ALL') {
+    const ids = Array.isArray(payload?.bookingIds) ? new Set(payload.bookingIds) : null;
+    const readRes = await redisPipeline([['HVALS', KEYS.BOOKINGS]]);
+    const rawBookings = Array.isArray(readRes[0]?.result) ? readRes[0].result : [];
+    for (const raw of rawBookings) {
+      const b = parseJsonSafe(raw, null);
+      if (b && b.id && b.status === 'pending' && (!ids || ids.has(b.id))) {
+        b.status = 'confirmed';
+        commands.push(['HSET', KEYS.BOOKINGS, b.id, JSON.stringify(b)]);
+      }
+    }
   } else if (type === 'BOOKINGS_CLEARED') {
     const readRes = await redisPipeline([['GET', KEYS.META]]);
     const meta = parseJsonSafe(readRes[0]?.result, {});

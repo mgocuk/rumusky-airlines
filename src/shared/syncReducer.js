@@ -95,6 +95,24 @@ export function applySyncAction(currentStore, action) {
       break;
     }
 
+    case 'BOOKING_APPROVED': {
+      const { bookingId } = payload || {};
+      if (bookingId) {
+        store.bookings = (store.bookings || []).map((b) =>
+          b.id === bookingId ? { ...b, status: 'confirmed' } : b
+        );
+      }
+      break;
+    }
+
+    case 'BOOKINGS_APPROVED_ALL': {
+      const ids = Array.isArray(payload?.bookingIds) ? new Set(payload.bookingIds) : null;
+      store.bookings = (store.bookings || []).map((b) =>
+        b.status === 'pending' && (!ids || ids.has(b.id)) ? { ...b, status: 'confirmed' } : b
+      );
+      break;
+    }
+
     case 'BOOKINGS_CLEARED': {
       store.bookings = [];
       store.tickets = [];

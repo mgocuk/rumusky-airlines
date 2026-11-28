@@ -6,7 +6,7 @@ import { User, Award, Plane, Calendar, Download, ShieldCheck, ArrowRight, Clock 
 export const AccountView: React.FC = () => {
   const { activeUser, bookings, flights, tickets, setActiveView, t, language } = useApp();
 
-  const userBookings = bookings.filter((b) => b.status === 'confirmed');
+  const userBookings = bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending');
 
   const handleDownloadTicket = async (bookingId: string) => {
     const booking = bookings.find((b) => b.id === bookingId);
@@ -113,9 +113,16 @@ export const AccountView: React.FC = () => {
                       <span className="font-mono font-black text-brand-blue text-sm">
                         PNR: {b.pnr}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
-                        Onaylandı
-                      </span>
+                      {b.status === 'pending' ? (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-amber-600" />
+                          <span>Onay Bekleniyor</span>
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                          Onaylandı
+                        </span>
+                      )}
                       <span className="text-xs text-brand-muted">
                         {f.flightNumber} • {f.aircraftModel}
                       </span>
@@ -143,13 +150,20 @@ export const AccountView: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-3 self-end md:self-center">
-                    <button
-                      onClick={() => handleDownloadTicket(b.id)}
-                      className="px-4 py-2.5 bg-brand-navy hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition-colors"
-                    >
-                      <Download className="w-4 h-4 text-brand-cyan" />
-                      <span>PDF Bilet İndir</span>
-                    </button>
+                    {b.status === 'confirmed' ? (
+                      <button
+                        onClick={() => handleDownloadTicket(b.id)}
+                        className="px-4 py-2.5 bg-brand-navy hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                      >
+                        <Download className="w-4 h-4 text-brand-cyan" />
+                        <span>PDF Bilet İndir</span>
+                      </button>
+                    ) : (
+                      <span className="px-4 py-2.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-amber-600" />
+                        <span>Yönetici Onayı Bekliyor</span>
+                      </span>
+                    )}
                   </div>
                 </div>
               );

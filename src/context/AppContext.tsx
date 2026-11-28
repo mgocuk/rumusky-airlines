@@ -135,6 +135,8 @@ interface AppContextType {
   updateFlightStatus: (flightId: string, status: OperationalStatus) => void;
   cancelFlight: (flightId: string) => void;
   cancelBooking: (bookingId: string) => void;
+  approveBooking: (bookingId: string) => void;
+  approveAllPendingBookings: () => void;
   clearAllBookings: () => void;
   syncAllFlights: () => void;
   resetAllData: () => void;
@@ -414,6 +416,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, [activeUser, isAdmin, activeView]);
 
+  // Keep active booking view synchronized when admin approves or cancels
+  useEffect(() => {
+    if (!currentBooking) return;
+    const latest = bookings.find((b) => b.id === currentBooking.id);
+    if (latest && latest.status !== currentBooking.status) {
+      setCurrentBooking(latest);
+    }
+  }, [bookings, currentBooking]);
+
   const { showToast } = useToast();
   const activeUserRef = useRef<User | null>(activeUser);
   activeUserRef.current = activeUser;
@@ -484,8 +495,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const isStaffActive = Boolean(activeUserRef.current && activeUserRef.current.role !== 'customer');
         if (newlyAdded.length > 0 && isStaffActive) {
           const newest = newlyAdded[0];
+          const statusLabel = newest?.status === 'pending' ? 'Onay Bekliyor' : 'Bilet Satın Alındı';
           showToast(
-            `⚡ Canlı Rezervasyon: PNR: ${newest?.pnr} - ${newest?.passengers?.[0]?.firstName || 'Yolcu'} ${newest?.passengers?.[0]?.lastName || ''} (${newest?.passengers?.length || 1} Bilet Satın Alındı)`,
+            `⏳ ${newest?.status === 'pending' ? 'Onay Bekleyen' : 'Canlı'} Rezervasyon: PNR: ${newest?.pnr} - ${newest?.passengers?.[0]?.firstName || 'Yolcu'} ${newest?.passengers?.[0]?.lastName || ''} (${newest?.passengers?.length || 1} Yolcu • ${statusLabel})`,
             'info'
           );
         }
@@ -596,9 +608,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           }
           if (isStaffActive) {
             showToast(
-              `⚡ Canlı Rezervasyon: PNR: ${booking?.pnr} - ${booking?.passengers?.[0]?.firstName || 'Yolcu'} ${booking?.passengers?.[0]?.lastName || ''} (${booking?.passengers?.length || 1} Bilet Satın Alındı)`,
+              `⏳ Onay Bekleyen Rezervasyon: PNR: ${booking?.pnr} - ${booking?.passengers?.[0]?.firstName || 'Yolcu'} ${booking?.passengers?.[0]?.lastName || ''} (${booking?.passengers?.length || 1} Yolcu)`,
               'info'
             );
+          }
+          break;
+        }
+
+        case 'BOOKING_APPROVED': {
+          const { bookingId, pnr } = payload || {};
+          if (bookingId) {
+            setBookings((prev) =>
+              prev.map((b) => (b.id === bookingId ? { ...b, status: 'confirmed' } : b))
+            );
+          }
+          if (isStaffActive && pnr) {
+            showToast(`✅ ${pnr} PNR'lı rezervasyon onaylandı.`, 'success');
+          }
+          break;
+        }
+
+        case 'BOOKINGS_APPROVED_ALL': {
+          const ids = Array.isArray(payload?.bookingIds) ? new Set(payload.bookingIds) : null;
+          setBookings((prev) =>
+            prev.map((b) =>
+              b.status === 'pending' && (!ids || ids.has(b.id)) ? { ...b, status: 'confirmed' } : b
+            )
+          );
+          if (isStaffActive) {
+            showToast('✅ Onay bekleyen tüm rezervasyonlar onaylandı.', 'success');
           }
           break;
         }
@@ -1206,8 +1244,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const totalAmount = subtotal + seatSurcharges + extraServicesTotal;
     const cabinBaggage = getCabinBaggageKg(selectedCabin);
 
+    const bookingId = `bk-${Date.now()}`;
     const newBooking: Booking = {
-      id: `bk-${Date.now()}`,
+      id: bookingId,
       pnr,
       flightId: selectedFlight.id,
       passengers: passengers.map((p) => ({
@@ -1219,12 +1258,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       contactPhone,
       totalAmount,
       currency: '₺',
-      status: 'confirmed',
+      status: 'pending',
       createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
       paymentDetails: {
         id: `pay-${Date.now()}`,
-        bookingId: `bk-${Date.now()}`,
+        bookingId,
         transactionRef: `TRX-${Date.now()}`,
         cardLastFour: cardInfo.cardLastFour,
         cardBrand: cardInfo.cardBrand,
@@ -1306,7 +1345,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const checkinFlight = (pnr: string, surname: string): Ticket | null => {
     const booking = findBooking(pnr, surname);
-    if (!booking) return null;
+    if (!booking || booking.status !== 'confirmed') return null;
 
     const bookedFlight = flights.find((f) => f.id === booking.flightId);
     // Cannot check in for past expired flights
@@ -1428,6 +1467,37 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  const approveBooking = (bookingId: string) => {
+    const target = bookings.find((b) => b.id === bookingId);
+    setBookings((prev) =>
+      prev.map((b) => (b.id === bookingId ? { ...b, status: 'confirmed' as const } : b))
+    );
+    setCurrentBooking((prev) =>
+      prev && prev.id === bookingId ? { ...prev, status: 'confirmed' } : prev
+    );
+    realtimeSync.dispatchAction('BOOKING_APPROVED', {
+      bookingId,
+      pnr: target?.pnr || '',
+      approvedAt: new Date().toISOString()
+    });
+  };
+
+  const approveAllPendingBookings = () => {
+    const pendingIds = bookings.filter((b) => b.status === 'pending').map((b) => b.id);
+    if (pendingIds.length === 0) return;
+    const idSet = new Set(pendingIds);
+    setBookings((prev) =>
+      prev.map((b) => (idSet.has(b.id) ? { ...b, status: 'confirmed' as const } : b))
+    );
+    setCurrentBooking((prev) =>
+      prev && idSet.has(prev.id) ? { ...prev, status: 'confirmed' } : prev
+    );
+    realtimeSync.dispatchAction('BOOKINGS_APPROVED_ALL', {
+      bookingIds: pendingIds,
+      approvedAt: new Date().toISOString()
+    });
+  };
+
   const clearAllBookings = () => {
     setBookings([]);
     setTickets([]);
@@ -1536,6 +1606,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updateFlightStatus,
         cancelFlight,
         cancelBooking,
+        approveBooking,
+        approveAllPendingBookings,
         clearAllBookings,
         syncAllFlights,
         resetAllData

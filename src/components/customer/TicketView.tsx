@@ -3,17 +3,17 @@ import { useApp } from '../../context/AppContext';
 import { TicketCard } from './TicketCard';
 import { generateTicketPDF } from '../../utils/pdfGenerator';
 import {
-  Plane,
   Search,
   CheckCircle,
-  Home,
-  Award,
   Sparkles,
-  ArrowLeft
+  ArrowLeft,
+  Clock,
+  RefreshCw,
+  XCircle
 } from 'lucide-react';
 
 export const TicketView: React.FC = () => {
-  const { bookings, tickets, flights, siteContent, setActiveView, language, currentBooking } = useApp();
+  const { bookings, tickets, flights, setActiveView, currentBooking, refreshServerSync } = useApp();
   const [pnrInput, setPnrInput] = useState('');
   const [targetPnr, setTargetPnr] = useState<string>('');
 
@@ -47,6 +47,14 @@ export const TicketView: React.FC = () => {
   const flight = booking ? flights.find((f) => f.id === booking.flightId) : null;
   const bookingTickets = booking ? tickets.filter((t) => t.bookingId === booking.id) : [];
 
+  useEffect(() => {
+    if (!booking || booking.status !== 'pending') return;
+    const timer = setInterval(() => {
+      void refreshServerSync();
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [booking?.id, booking?.status]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (pnrInput.trim()) {
@@ -56,7 +64,7 @@ export const TicketView: React.FC = () => {
   };
 
   const handleDownloadPdf = async (idx: number) => {
-    if (!flight) return;
+    if (!flight || booking?.status !== 'confirmed') return;
     const tkt = bookingTickets[idx] || bookingTickets[0];
     const passenger = booking?.passengers[idx] || booking?.passengers[0];
     if (tkt && passenger) {
@@ -82,10 +90,22 @@ export const TicketView: React.FC = () => {
             <span>Ana Sayfaya Dön</span>
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
-            <span>Doğrulanmış Dijital Hatıra Bileti</span>
-          </div>
+          {booking?.status === 'pending' ? (
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-300">
+              <Clock className="w-4 h-4 text-amber-600 animate-pulse" />
+              <span>Yönetici Onayı Bekleniyor</span>
+            </div>
+          ) : booking?.status === 'cancelled' ? (
+            <div className="flex items-center gap-2 text-xs font-bold text-rose-700 bg-rose-50 px-3 py-1.5 rounded-full border border-rose-200">
+              <XCircle className="w-4 h-4 text-rose-600" />
+              <span>Rezervasyon İptal Edildi</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+              <CheckCircle className="w-4 h-4 text-emerald-600" />
+              <span>Doğrulanmış Dijital Hatıra Bileti</span>
+            </div>
+          )}
         </div>
 
         {/* Header Title & Heritage Badge */}
@@ -122,9 +142,47 @@ export const TicketView: React.FC = () => {
           </div>
         </form>
 
-        {/* Display Matching Ticket Card */}
+        {/* Display Matching Ticket Card ONLY after admin approval */}
         {booking && flight ? (
-          <div className="space-y-6 animate-fade-in">
+          booking.status === 'pending' ? (
+            <div className="bg-white p-8 rounded-3xl border-2 border-amber-300 text-center max-w-lg mx-auto shadow-sm space-y-4 animate-fade-in">
+              <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                <Clock className="w-7 h-7 animate-pulse" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="font-heading font-black text-lg text-brand-navy">
+                  PNR {booking.pnr} — Onay Bekleniyor
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Bu rezervasyon için ödeme alınmıştır ve şu anda yönetici onayı beklemektedir. Yönetici onayladığı anda hatıra biniş kartınız bu ekranda görünür olacaktır.
+                </p>
+              </div>
+              <div className="text-xs font-semibold text-brand-navy bg-slate-50 border border-slate-200 rounded-xl p-3">
+                {booking.passengers.map((p) => `${p.firstName} ${p.lastName}`).join(', ')} • {flight.originAirport.iataCode} ➔ {flight.destinationAirport.iataCode}
+              </div>
+              <button
+                type="button"
+                onClick={() => void refreshServerSync()}
+                className="px-5 py-2.5 bg-brand-navy hover:bg-slate-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-brand-gold" />
+                <span>Onay Durumunu Kontrol Et</span>
+              </button>
+            </div>
+          ) : booking.status === 'cancelled' ? (
+            <div className="bg-white p-8 rounded-3xl border border-rose-200 text-center max-w-md mx-auto shadow-sm space-y-3">
+              <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                <XCircle className="w-6 h-6" />
+              </div>
+              <h3 className="font-heading font-black text-base text-brand-navy">
+                Bu Rezervasyon İptal Edilmiştir
+              </h3>
+              <p className="text-xs text-slate-500">
+                PNR {booking.pnr} kaydı iptal edildiği için biniş kartı görüntülenemez.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-6 animate-fade-in">
             {bookingTickets.length > 0 ? (
               bookingTickets.map((tkt, idx) => (
                 <TicketCard
@@ -173,7 +231,8 @@ export const TicketView: React.FC = () => {
                 isStandaloneView={true}
               />
             )}
-          </div>
+            </div>
+          )
         ) : (
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center max-w-md mx-auto shadow-sm space-y-3">
             <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">

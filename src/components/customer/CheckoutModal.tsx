@@ -127,7 +127,12 @@ export const CheckoutModal: React.FC = () => {
         },
         extraServicesTotal
       );
-      showToast('Biletiniz başarıyla oluşturuldu!', 'success');
+      showToast(
+        language === 'tr'
+          ? 'Ödemeniz alındı! Rezervasyonunuz yönetici onayı bekliyor.'
+          : 'Payment received! Your booking is awaiting approval.',
+        'info'
+      );
     }, 1000);
   };
 
