@@ -125,7 +125,8 @@ export const INITIAL_AIRCRAFTS: Aircraft[] = [
     description:
       'SAW, DXB ve JED hatlarında haftada 6 gidiş-dönüş icra eden 216 koltuklu (12 Premium Economy, 60 Economy, 144 Eco Economy) yüksek verimli dar gövde uçağımız.',
     descriptionEn:
-      'Our high-efficiency 216-seat narrow-body aircraft (12 Premium Economy, 60 Economy, 144 Eco Economy) operating 6 weekly round-trips on SAW, DXB & JED.'
+      'Our high-efficiency 216-seat narrow-body aircraft (12 Premium Economy, 60 Economy, 144 Eco Economy) operating 6 weekly round-trips on SAW, DXB & JED.',
+    allowedDestinations: ['SAW', 'DXB', 'JED']
   },
   {
     id: 'ac-2',
@@ -156,7 +157,8 @@ export const INITIAL_AIRCRAFTS: Aircraft[] = [
     description:
       'A321LR #1 — HND (×2) ve CDG (×1) uzun menzilli rotalarında haftada 3 gidiş-dönüş icra eden 204 koltuklu (12 Premium Economy, 54 Economy, 138 Eco Economy) uçağımız.',
     descriptionEn:
-      'A321LR #1 — Long-range 204-seat aircraft (12 Premium Economy, 54 Economy, 138 Eco Economy) operating 3 weekly round-trips on HND (×2) & CDG (×1).'
+      'A321LR #1 — Long-range 204-seat aircraft (12 Premium Economy, 54 Economy, 138 Eco Economy) operating 3 weekly round-trips on HND (×2) & CDG (×1).',
+    allowedDestinations: ['HND', 'CDG', 'STN']
   },
   {
     id: 'ac-3',
@@ -187,7 +189,8 @@ export const INITIAL_AIRCRAFTS: Aircraft[] = [
     description:
       'A321LR #2 — CDG (×1) ve STN (×2) Avrupa uzun menzil hatlarında haftada 3 gidiş-dönüş icra eden 204 koltuklu (12 Premium Economy, 54 Economy, 138 Eco Economy) uçağımız.',
     descriptionEn:
-      'A321LR #2 — Long-range 204-seat aircraft (12 Premium Economy, 54 Economy, 138 Eco Economy) operating 3 weekly round-trips on CDG (×1) & STN (×2).'
+      'A321LR #2 — Long-range 204-seat aircraft (12 Premium Economy, 54 Economy, 138 Eco Economy) operating 3 weekly round-trips on CDG (×1) & STN (×2).',
+    allowedDestinations: ['HND', 'CDG', 'STN']
   }
 ];
 

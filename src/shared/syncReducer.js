@@ -3,6 +3,8 @@
  * and Vercel Serverless Functions so local LAN and cloud deployments stay identical.
  */
 
+import { validateFleetRouteAssignment } from './fleetRules.js';
+
 export function restoreFlightsCapacity(flights, aircrafts) {
   if (!Array.isArray(flights)) return flights;
   const acList = Array.isArray(aircrafts) ? aircrafts : [];
@@ -148,8 +150,20 @@ export function applySyncAction(currentStore, action) {
     }
 
     case 'FLIGHT_ADDED': {
-      if (payload?.flight) {
-        store.flights = [payload.flight, ...(store.flights || [])];
+      const fl = payload?.flight;
+      if (fl) {
+        const check = validateFleetRouteAssignment(
+          fl.aircraftModel,
+          fl.originAirport?.iataCode,
+          fl.destinationAirport?.iataCode
+        );
+        if (check.valid) {
+          store.flights = [fl, ...(store.flights || [])];
+        } else {
+          mutated = false;
+        }
+      } else {
+        mutated = false;
       }
       break;
     }

@@ -191,6 +191,7 @@ export interface Aircraft {
   features?: string[];
   description?: string;
   descriptionEn?: string;
+  allowedDestinations?: string[];
 }
 
 export interface FlightSeat {

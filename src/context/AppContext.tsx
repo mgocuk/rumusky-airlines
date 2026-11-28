@@ -24,6 +24,7 @@ import { translations } from '../utils/translations';
 import { calculateSeatSurcharge, getCabinBaggageKg, getFlightPriceByCabin } from '../utils/seatGenerator';
 import { useToast } from '../components/common/Toast';
 import { realtimeSync, SyncAction } from '../services/realtimeSync';
+import { validateFleetRouteAssignment } from '../shared/fleetRules';
 import {
   AUTH_SESSION_VERSION,
   StaffSessionUser,
@@ -1399,6 +1400,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     >
   ) => {
     const ac = aircrafts.find((a) => a.id === newFlightData.aircraftId);
+    const routeCheck = validateFleetRouteAssignment(
+      ac || { model: newFlightData.aircraftModel },
+      newFlightData.originAirport?.iataCode,
+      newFlightData.destinationAirport?.iataCode
+    );
+    if (!routeCheck.valid) {
+      showToast(routeCheck.reason || 'Seçilen uçak bu destinasyona uçamaz!', 'error');
+      return;
+    }
+
     const cols = ac?.seatsPerRow?.length || 6;
     const newFlight: Flight = {
       ...newFlightData,

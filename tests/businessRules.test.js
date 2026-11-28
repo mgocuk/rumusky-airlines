@@ -1,6 +1,11 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { applySyncAction } from '../src/shared/syncReducer.js';
+import {
+  validateFleetRouteAssignment,
+  getValidDestinationsForOriginAndAircraft,
+  getCompatibleAircraftsForRoute
+} from '../src/shared/fleetRules.js';
 
 describe('Alpha Airline Business Rules & Core Validation Tests', () => {
 
@@ -106,6 +111,64 @@ describe('Alpha Airline Business Rules & Core Validation Tests', () => {
       payload: { bookingIds: ['bk-2'] }
     }).state;
     assert.strictEqual(s4.bookings.find((b) => b.id === 'bk-2').status, 'confirmed');
+  });
+
+  test('Rule 7: Airbus A321neo yalnizca SAW/DXB/JED ve Airbus A321LR yalnizca HND/CDG/STN hatlarinda kullanilabilmeli', () => {
+    const sampleAirports = [
+      { id: 'apt-ala', iataCode: 'ALA', city: 'Almatı' },
+      { id: 'apt-saw', iataCode: 'SAW', city: 'İstanbul Sabiha Gökçen' },
+      { id: 'apt-dxb', iataCode: 'DXB', city: 'Dubai' },
+      { id: 'apt-jed', iataCode: 'JED', city: 'Cidde' },
+      { id: 'apt-hnd', iataCode: 'HND', city: 'Tokyo' },
+      { id: 'apt-cdg', iataCode: 'CDG', city: 'Paris' },
+      { id: 'apt-stn', iataCode: 'STN', city: 'Londra Stansted' }
+    ];
+    const sampleFleet = [
+      { id: 'ac-1', model: 'Airbus A321neo', registrationNumber: 'TC-ALP', rangeKm: 6500 },
+      { id: 'ac-2', model: 'Airbus A321LR', registrationNumber: 'TC-ALA', rangeKm: 7400 }
+    ];
+
+    // Valid assignments
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321neo', 'ALA', 'SAW').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321neo', 'DXB', 'ALA').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321neo', 'ALA', 'JED').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321LR', 'ALA', 'HND').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321LR', 'CDG', 'ALA').valid, true);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321LR', 'ALA', 'STN').valid, true);
+
+    // Invalid cross-assignments
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321neo', 'ALA', 'HND').valid, false);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321neo', 'CDG', 'ALA').valid, false);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321LR', 'ALA', 'SAW').valid, false);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321LR', 'DXB', 'ALA').valid, false);
+    assert.strictEqual(validateFleetRouteAssignment('Airbus A321neo', 'SAW', 'HND').valid, false);
+
+    // Filtered destinations by aircraft
+    const neoFromHub = getValidDestinationsForOriginAndAircraft('ALA', sampleFleet[0], sampleAirports).map((a) => a.iataCode);
+    assert.deepStrictEqual(neoFromHub.sort(), ['DXB', 'JED', 'SAW']);
+    const lrFromHub = getValidDestinationsForOriginAndAircraft('ALA', sampleFleet[1], sampleAirports).map((a) => a.iataCode);
+    assert.deepStrictEqual(lrFromHub.sort(), ['CDG', 'HND', 'STN']);
+
+    // Compatible aircraft by route
+    const sawAircrafts = getCompatibleAircraftsForRoute('ALA', 'SAW', sampleFleet).map((a) => a.model);
+    assert.deepStrictEqual(sawAircrafts, ['Airbus A321neo']);
+    const tokyoAircrafts = getCompatibleAircraftsForRoute('ALA', 'HND', sampleFleet).map((a) => a.model);
+    assert.deepStrictEqual(tokyoAircrafts, ['Airbus A321LR']);
+
+    // Sync reducer rejects mismatched FLIGHT_ADDED
+    const rejected = applySyncAction({ flights: [] }, {
+      type: 'FLIGHT_ADDED',
+      payload: {
+        flight: {
+          id: 'fl-bad',
+          aircraftModel: 'Airbus A321neo',
+          originAirport: { iataCode: 'ALA' },
+          destinationAirport: { iataCode: 'HND' }
+        }
+      }
+    });
+    assert.strictEqual(rejected.mutated, false);
+    assert.strictEqual(rejected.state.flights.length, 0);
   });
 
 });

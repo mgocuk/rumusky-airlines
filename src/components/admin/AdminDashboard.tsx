@@ -19,6 +19,19 @@ import { useToast } from '../common/Toast';
 import { Logo } from '../common/Logo';
 import { getFutureDateString } from '../../data/seedData';
 import {
+  A321NEO_DESTINATIONS,
+  A321LR_DESTINATIONS,
+  HUB_IATA,
+  getAircraftVariant,
+  getAllowedDestinationsForAircraft,
+  getAllowedAirportsForAircraft,
+  getValidDestinationsForOriginAndAircraft,
+  getCompatibleDestinationsForOriginInRouteMode,
+  getCompatibleAircraftsForRoute,
+  getRequiredVariantForRoute,
+  validateFleetRouteAssignment
+} from '../../shared/fleetRules';
+import {
   BarChart,
   Bar,
   XAxis,
@@ -311,6 +324,7 @@ export const AdminDashboard: React.FC = () => {
   const [editingNewsItem, setEditingNewsItem] = useState<NewsItem | null>(null);
 
   // New Flight Form state
+  const [flightAssignMode, setFlightAssignMode] = useState<'by_aircraft' | 'by_route'>('by_aircraft');
   const [newFlightNumber, setNewFlightNumber] = useState('ALP-707');
   const [newOriginIata, setNewOriginIata] = useState('ALA');
   const [newDestIata, setNewDestIata] = useState('SAW');
@@ -536,11 +550,116 @@ export const AdminDashboard: React.FC = () => {
   }));
 
   // Handlers
+  const applySuggestedFaresForVariant = (variant: 'A321neo' | 'A321LR') => {
+    if (variant === 'A321LR') {
+      setNewEcoEconomyPrice(4790);
+      setNewEconomyPrice(5990);
+      setNewPremiumEconomyPrice(8990);
+    } else {
+      setNewEcoEconomyPrice(2590);
+      setNewEconomyPrice(3290);
+      setNewPremiumEconomyPrice(4890);
+    }
+  };
+
+  const handleSwitchFlightAssignMode = (mode: 'by_aircraft' | 'by_route') => {
+    setFlightAssignMode(mode);
+    const ac = aircrafts.find((a) => a.id === newAircraftId) || aircrafts[0];
+    if (mode === 'by_aircraft' && ac) {
+      const allowedOrigins = getAllowedAirportsForAircraft(ac, airports);
+      const nextOrigin = allowedOrigins.some((a) => a.iataCode === newOriginIata)
+        ? newOriginIata
+        : HUB_IATA;
+      const validDests = getValidDestinationsForOriginAndAircraft(nextOrigin, ac, airports);
+      const nextDest = validDests.some((a) => a.iataCode === newDestIata)
+        ? newDestIata
+        : (validDests[0]?.iataCode || '');
+      setNewOriginIata(nextOrigin);
+      setNewDestIata(nextDest);
+    } else {
+      const validDests = getCompatibleDestinationsForOriginInRouteMode(newOriginIata, airports);
+      const nextDest = validDests.some((a) => a.iataCode === newDestIata)
+        ? newDestIata
+        : (validDests[0]?.iataCode || '');
+      setNewDestIata(nextDest);
+      const compatAcs = getCompatibleAircraftsForRoute(newOriginIata, nextDest, aircrafts);
+      if (compatAcs.length > 0 && !compatAcs.some((a) => a.id === newAircraftId)) {
+        setNewAircraftId(compatAcs[0].id);
+        applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]));
+      }
+    }
+  };
+
+  const handleSelectFlightAircraft = (aircraftId: string) => {
+    setNewAircraftId(aircraftId);
+    const ac = aircrafts.find((a) => a.id === aircraftId);
+    if (!ac) return;
+    applySuggestedFaresForVariant(getAircraftVariant(ac));
+
+    if (flightAssignMode === 'by_aircraft') {
+      const allowedOrigins = getAllowedAirportsForAircraft(ac, airports);
+      const nextOrigin = allowedOrigins.some((a) => a.iataCode === newOriginIata)
+        ? newOriginIata
+        : (allowedOrigins.find((a) => a.iataCode === HUB_IATA)?.iataCode || allowedOrigins[0]?.iataCode || HUB_IATA);
+      setNewOriginIata(nextOrigin);
+
+      const validDests = getValidDestinationsForOriginAndAircraft(nextOrigin, ac, airports);
+      if (!validDests.some((a) => a.iataCode === newDestIata)) {
+        setNewDestIata(validDests[0]?.iataCode || '');
+      }
+    }
+  };
+
+  const handleSelectFlightOrigin = (originIata: string) => {
+    setNewOriginIata(originIata);
+    if (flightAssignMode === 'by_aircraft') {
+      const ac = aircrafts.find((a) => a.id === newAircraftId) || aircrafts[0];
+      const validDests = getValidDestinationsForOriginAndAircraft(originIata, ac, airports);
+      if (!validDests.some((a) => a.iataCode === newDestIata)) {
+        setNewDestIata(validDests[0]?.iataCode || '');
+      }
+      return;
+    }
+
+    const validDests = getCompatibleDestinationsForOriginInRouteMode(originIata, airports);
+    const nextDest = validDests.some((a) => a.iataCode === newDestIata)
+      ? newDestIata
+      : (validDests[0]?.iataCode || '');
+    setNewDestIata(nextDest);
+
+    const compatAcs = getCompatibleAircraftsForRoute(originIata, nextDest, aircrafts);
+    if (compatAcs.length > 0 && !compatAcs.some((a) => a.id === newAircraftId)) {
+      setNewAircraftId(compatAcs[0].id);
+      applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]));
+    }
+  };
+
+  const handleSelectFlightDest = (destIata: string) => {
+    setNewDestIata(destIata);
+    if (flightAssignMode === 'by_route') {
+      const compatAcs = getCompatibleAircraftsForRoute(newOriginIata, destIata, aircrafts);
+      if (compatAcs.length > 0 && !compatAcs.some((a) => a.id === newAircraftId)) {
+        setNewAircraftId(compatAcs[0].id);
+        applySuggestedFaresForVariant(getAircraftVariant(compatAcs[0]));
+      }
+    }
+  };
+
   const handleCreateFlight = (e: React.FormEvent) => {
     e.preventDefault();
     const origin = airports.find((a) => a.iataCode === newOriginIata) || airports[0];
     const destination = airports.find((a) => a.iataCode === newDestIata) || airports[1];
     const aircraft = aircrafts.find((ac) => ac.id === newAircraftId) || aircrafts[0];
+
+    const routeCheck = validateFleetRouteAssignment(
+      aircraft,
+      origin?.iataCode,
+      destination?.iataCode
+    );
+    if (!routeCheck.valid) {
+      showToast(routeCheck.reason || 'Seçilen uçak bu destinasyona atanamaz!', 'error');
+      return;
+    }
 
     const dep = new Date(newDepDate);
     const arr = new Date(newArrDate);
@@ -652,7 +771,8 @@ export const AdminDashboard: React.FC = () => {
         engineType: acEngineType,
         features: acFeatures,
         description: acDesc,
-        descriptionEn: acDescEn
+        descriptionEn: acDescEn,
+        allowedDestinations: getAllowedDestinationsForAircraft(acModel)
       });
       showToast(`${acModel} (${acReg}) başarıyla güncellendi!`, 'success');
       setEditingAircraft(null);
@@ -677,7 +797,8 @@ export const AdminDashboard: React.FC = () => {
         engineType: acEngineType,
         features: acFeatures,
         description: acDesc,
-        descriptionEn: acDescEn
+        descriptionEn: acDescEn,
+        allowedDestinations: getAllowedDestinationsForAircraft(acModel)
       });
       showToast(`Yeni uçak ${acModel} (${acReg}) filoya başarıyla eklendi!`, 'success');
     }
@@ -3355,12 +3476,37 @@ export const AdminDashboard: React.FC = () => {
                 </button>
 
                 <button
-                  onClick={() => setShowAddFlightModal(true)}
+                  onClick={() => {
+                    handleSwitchFlightAssignMode(flightAssignMode);
+                    setShowAddFlightModal(true);
+                  }}
                   className="px-4 py-2.5 bg-brand-blue hover:bg-blue-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{t('admin_add_flight')}</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Fleet-Route Restriction Rules Strip */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 flex items-start gap-3 text-xs">
+                <Plane className="w-4 h-4 text-brand-blue shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-extrabold text-brand-navy">Airbus A321neo (216 Koltuk)</div>
+                  <div className="text-slate-600 mt-0.5">
+                    Yalnızca <b>SAW</b> (İstanbul Sabiha Gökçen), <b>DXB</b> (Dubai) ve <b>JED</b> (Cidde) destinasyonları için kullanılabilir.
+                  </div>
+                </div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-start gap-3 text-xs">
+                <Plane className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-extrabold text-brand-navy">Airbus A321LR (204 Koltuk • Uzun Menzil)</div>
+                  <div className="text-slate-600 mt-0.5">
+                    Yalnızca <b>HND</b> (Tokyo), <b>CDG</b> (Paris) ve <b>STN</b> (Londra) destinasyonları için kullanılabilir.
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -4106,6 +4252,28 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                     )}
 
+                    {/* Permitted Destinations Strip */}
+                    {(() => {
+                      const variant = getAircraftVariant(ac);
+                      const allowed = getAllowedDestinationsForAircraft(ac);
+                      const isLR = variant === 'A321LR';
+                      return (
+                        <div className={`p-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                          isLR
+                            ? 'bg-amber-50/70 border-amber-200 text-amber-900'
+                            : 'bg-sky-50/70 border-sky-200 text-brand-navy'
+                        }`}>
+                          <span className="font-extrabold flex items-center gap-1.5">
+                            <MapPin className={`w-3.5 h-3.5 ${isLR ? 'text-amber-700' : 'text-brand-blue'}`} />
+                            <span>Yetkili Destinasyonlar:</span>
+                          </span>
+                          <span className="font-mono font-black text-[11px]">
+                            {HUB_IATA} ⇄ {allowed.join(' • ')}
+                          </span>
+                        </div>
+                      );
+                    })()}
+
                     {/* Cabin Photo Preview if exists */}
                     {ac.cabinImageUrl && (
                       <div className="flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100">
@@ -4294,64 +4462,166 @@ export const AdminDashboard: React.FC = () => {
       {/* MODALS */}
 
       {/* Add Flight Modal */}
-      {showAddFlightModal && (
+      {showAddFlightModal && (() => {
+        const selectedAc = aircrafts.find((ac) => ac.id === newAircraftId) || aircrafts[0];
+        const availableOriginAirports =
+          flightAssignMode === 'by_aircraft'
+            ? getAllowedAirportsForAircraft(selectedAc, airports)
+            : airports.filter(
+                (a) =>
+                  a.iataCode === HUB_IATA ||
+                  A321NEO_DESTINATIONS.includes(a.iataCode) ||
+                  A321LR_DESTINATIONS.includes(a.iataCode)
+              );
+
+        const availableDestAirports =
+          flightAssignMode === 'by_aircraft'
+            ? getValidDestinationsForOriginAndAircraft(newOriginIata, selectedAc, airports)
+            : getCompatibleDestinationsForOriginInRouteMode(newOriginIata, airports);
+
+        const availableAircrafts =
+          flightAssignMode === 'by_aircraft'
+            ? aircrafts
+            : getCompatibleAircraftsForRoute(newOriginIata, newDestIata, aircrafts);
+
+        const routeVariant = getRequiredVariantForRoute(newOriginIata, newDestIata);
+        const acVariant = getAircraftVariant(selectedAc);
+        const activeRuleVariant = flightAssignMode === 'by_route' ? (routeVariant || acVariant) : acVariant;
+        const routeCheck = validateFleetRouteAssignment(selectedAc, newOriginIata, newDestIata);
+
+        const aircraftSelectBox = (
+          <div>
+            <label className="text-xs font-bold text-brand-muted block mb-1">
+              {flightAssignMode === 'by_route' ? 'Uygun Uçak (Otomatik Filtrelendi)' : 'Uçak Seçimi'}
+            </label>
+            <select
+              value={newAircraftId}
+              onChange={(e) => handleSelectFlightAircraft(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+            >
+              {availableAircrafts.map((ac) => (
+                <option key={ac.id} value={ac.id}>
+                  {ac.model} ({ac.registrationNumber}) — {getAircraftVariant(ac) === 'A321LR' ? 'HND/CDG/STN' : 'SAW/DXB/JED'}
+                </option>
+              ))}
+            </select>
+          </div>
+        );
+
+        const originDestBoxes = (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-bold text-brand-muted block mb-1">Kalkış Havalimanı</label>
+              <select
+                value={newOriginIata}
+                onChange={(e) => handleSelectFlightOrigin(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+              >
+                {availableOriginAirports.map((a) => (
+                  <option key={a.id} value={a.iataCode}>{a.city} ({a.iataCode})</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-brand-muted block mb-1">Varış Havalimanı</label>
+              <select
+                value={newDestIata}
+                onChange={(e) => handleSelectFlightDest(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+              >
+                {availableDestAirports.map((a) => (
+                  <option key={a.id} value={a.iataCode}>{a.city} ({a.iataCode})</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        );
+
+        return (
         <div className="fixed inset-0 bg-brand-navy/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-brand-border">
-            <h3 className="text-lg font-bold font-heading text-brand-navy mb-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-brand-border max-h-[92vh] overflow-y-auto">
+            <h3 className="text-lg font-bold font-heading text-brand-navy mb-3">
               Yeni Uçuş Tarifesi Oluştur
             </h3>
 
-            <form onSubmit={handleCreateFlight} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-brand-muted block mb-1">Uçuş Kodu</label>
-                  <input
-                    type="text"
-                    required
-                    value={newFlightNumber}
-                    onChange={(e) => setNewFlightNumber(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-brand-muted block mb-1">Uçak</label>
-                  <select
-                    value={newAircraftId}
-                    onChange={(e) => setNewAircraftId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
-                  >
-                    {aircrafts.map((ac) => (
-                      <option key={ac.id} value={ac.id}>{ac.model} ({ac.registrationNumber})</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+            {/* Planlama Modu Seçimi (Uçağa Göre / Konuma Göre) */}
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 border border-slate-200 mb-4 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => handleSwitchFlightAssignMode('by_aircraft')}
+                className={`py-2 px-3 rounded-xl transition-all cursor-pointer ${
+                  flightAssignMode === 'by_aircraft'
+                    ? 'bg-brand-navy text-white shadow-xs'
+                    : 'text-slate-600 hover:text-brand-navy'
+                }`}
+              >
+                Uçağa Göre Konum Seç
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchFlightAssignMode('by_route')}
+                className={`py-2 px-3 rounded-xl transition-all cursor-pointer ${
+                  flightAssignMode === 'by_route'
+                    ? 'bg-brand-navy text-white shadow-xs'
+                    : 'text-slate-600 hover:text-brand-navy'
+                }`}
+              >
+                Konuma Göre Uçak Seç
+              </button>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-brand-muted block mb-1">Kalkış Havalimanı</label>
-                  <select
-                    value={newOriginIata}
-                    onChange={(e) => setNewOriginIata(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
-                  >
-                    {airports.map((a) => (
-                      <option key={a.id} value={a.iataCode}>{a.city} ({a.iataCode})</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-brand-muted block mb-1">Varış Havalimanı</label>
-                  <select
-                    value={newDestIata}
-                    onChange={(e) => setNewDestIata(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
-                  >
-                    {airports.map((a) => (
-                      <option key={a.id} value={a.iataCode}>{a.city} ({a.iataCode})</option>
-                    ))}
-                  </select>
-                </div>
+            <form onSubmit={handleCreateFlight} className="space-y-4">
+              {flightAssignMode === 'by_aircraft' ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-brand-muted block mb-1">Uçuş Kodu</label>
+                      <input
+                        type="text"
+                        required
+                        value={newFlightNumber}
+                        onChange={(e) => setNewFlightNumber(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase"
+                      />
+                    </div>
+                    {aircraftSelectBox}
+                  </div>
+                  {originDestBoxes}
+                </>
+              ) : (
+                <>
+                  {originDestBoxes}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-brand-muted block mb-1">Uçuş Kodu</label>
+                      <input
+                        type="text"
+                        required
+                        value={newFlightNumber}
+                        onChange={(e) => setNewFlightNumber(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase"
+                      />
+                    </div>
+                    {aircraftSelectBox}
+                  </div>
+                </>
+              )}
+
+              {/* Active Fleet-Destination Rule Banner */}
+              <div className={`p-3 rounded-xl border text-[11px] font-semibold ${
+                !routeCheck.valid
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : activeRuleVariant === 'A321LR'
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-sky-50 border-sky-200 text-brand-navy'
+              }`}>
+                {!routeCheck.valid ? (
+                  <span>⚠️ {routeCheck.reason}</span>
+                ) : activeRuleVariant === 'A321LR' ? (
+                  <span>✓ Airbus A321LR: Yalnızca <b>Tokyo (HND)</b>, <b>Paris (CDG)</b> ve <b>Londra (STN)</b> destinasyonları ile eşleştirilir.</span>
+                ) : (
+                  <span>✓ Airbus A321neo: Yalnızca <b>İstanbul (SAW)</b>, <b>Dubai (DXB)</b> ve <b>Cidde (JED)</b> destinasyonları ile eşleştirilir.</span>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -4422,7 +4692,8 @@ export const AdminDashboard: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-brand-blue hover:bg-blue-600 text-white text-xs font-bold rounded-xl shadow-md"
+                  disabled={!routeCheck.valid}
+                  className="px-5 py-2.5 bg-brand-blue hover:bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-md cursor-pointer"
                 >
                   Uçuşu Satışa Aç
                 </button>
@@ -4430,7 +4701,8 @@ export const AdminDashboard: React.FC = () => {
             </form>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Add Airport Modal */}
       {showAddAirportModal && (
