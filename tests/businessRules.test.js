@@ -254,11 +254,15 @@ describe('Alpha Airline Business Rules & Core Validation Tests', () => {
     assert.strictEqual(staleForce.state.aircrafts.length, 2);
   });
 
-  test('Rule 10: Baslangic tarifesi 5-10 Aralik arasinda 12 ucus (ALA <-> 6 destinasyon) olmali', () => {
+  test('Rule 10: Baslangic tarifesi 5-10 Aralik arasinda 12 ucus (ALA <-> 6 destinasyon) ve Ana Hub etiketsiz olmali', () => {
     const storeRaw = fs.readFileSync(new URL('../server/data/store.json', import.meta.url), 'utf8');
     const store = JSON.parse(storeRaw);
 
-    assert.strictEqual(store.schemaVersion, 6);
+    assert.strictEqual(store.schemaVersion, 7);
+    assert.strictEqual(/Ana Hub|Main Hub/i.test(storeRaw), false, 'store.json must not contain Ana Hub or Main Hub labels');
+    const alaAirport = store.airports.find((a) => a.iataCode === 'ALA');
+    assert.strictEqual(alaAirport.city, 'Almatı');
+    assert.strictEqual(alaAirport.cityEn, 'Almaty');
     assert.strictEqual(store.flights.length, 12);
 
     const outFromAla = store.flights.filter((f) => f.originAirport?.iataCode === 'ALA');

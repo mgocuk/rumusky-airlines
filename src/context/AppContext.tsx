@@ -179,6 +179,40 @@ function safeSetLocalStorage(key: string, value: string) {
   }
 }
 
+function cleanHubText(val?: string): string {
+  return (val || '')
+    .replace(/\s*\((?:Ana Hub|Main Hub)\)/gi, '')
+    .replace(/Uluslararası Ana Hub Terminali/gi, 'Uluslararası Terminal')
+    .replace(/Ana Hub Terminali/gi, 'Uluslararası Terminal')
+    .replace(/Main Hub Terminal/gi, 'International Terminal')
+    .trim();
+}
+
+function sanitizeAirport(a: Airport): Airport {
+  return {
+    ...a,
+    city: cleanHubText(a.city),
+    cityEn: cleanHubText(a.cityEn),
+    terminalInfo: a.terminalInfo ? cleanHubText(a.terminalInfo) : a.terminalInfo
+  };
+}
+
+function sanitizeFlight(f: Flight): Flight {
+  return {
+    ...f,
+    originAirport: f.originAirport ? sanitizeAirport(f.originAirport) : f.originAirport,
+    destinationAirport: f.destinationAirport ? sanitizeAirport(f.destinationAirport) : f.destinationAirport
+  };
+}
+
+function sanitizeInfoPage(p: InfoPage): InfoPage {
+  return {
+    ...p,
+    content: cleanHubText(p.content),
+    contentEn: cleanHubText(p.contentEn)
+  };
+}
+
 function ensureLatestSchemaCache() {
   try {
     if (localStorage.getItem(SCHEMA_VERSION_KEY) !== DATA_SCHEMA_VERSION) {
@@ -227,7 +261,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (saved) {
       try {
         const parsed: Airport[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed.map(sanitizeAirport);
       } catch {
         // fallback
       }
@@ -253,7 +287,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (saved) {
       try {
         const parsed: Flight[] = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) return parsed.map(sanitizeFlight);
       } catch {
         // fallback
       }
@@ -343,7 +377,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [infoPages, setInfoPages] = useState<InfoPage[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.INFO_PAGES);
-    return saved ? JSON.parse(saved) : INITIAL_INFO_PAGES;
+    if (saved) {
+      try {
+        const parsed: InfoPage[] = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.map(sanitizeInfoPage);
+      } catch {
+        // fallback
+      }
+    }
+    return INITIAL_INFO_PAGES;
   });
 
   const [selectedInfoPage, setSelectedInfoPage] = useState<InfoPage | null>(null);
@@ -493,13 +535,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ));
 
     const freshFlights = getInitialFlights();
-    const resolvedFlights = needsSchemaUpgrade
+    const needsFlightReset = serverSchemaVer < 6 || hasLegacyFlights;
+    const rawResolvedFlights = needsFlightReset
       ? freshFlights
       : Array.isArray(serverState.flights)
       ? serverState.flights
       : freshFlights;
+    const resolvedFlights = rawResolvedFlights.map(sanitizeFlight);
 
-    if (needsSchemaUpgrade || Array.isArray(serverState.flights)) {
+    if (needsFlightReset || needsSchemaUpgrade || Array.isArray(serverState.flights)) {
       setFlights(resolvedFlights);
     }
     if (Array.isArray(serverState.bookings)) {
@@ -530,18 +574,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const resolvedNews = Array.isArray(serverState.news) ? serverState.news : INITIAL_NEWS;
     if (Array.isArray(serverState.news)) setNews(resolvedNews);
 
-    const resolvedInfoPages = Array.isArray(serverState.infoPages) ? serverState.infoPages : INITIAL_INFO_PAGES;
-    if (Array.isArray(serverState.infoPages)) setInfoPages(resolvedInfoPages);
+    const resolvedInfoPages = (
+      Array.isArray(serverState.infoPages) ? serverState.infoPages : INITIAL_INFO_PAGES
+    ).map(sanitizeInfoPage);
+    if (Array.isArray(serverState.infoPages) || needsSchemaUpgrade) setInfoPages(resolvedInfoPages);
 
-    const resolvedAirports = Array.isArray(serverState.airports)
-      ? hasLegacyAirports
-        ? INITIAL_AIRPORTS
-        : serverState.airports
-      : INITIAL_AIRPORTS;
-    if (Array.isArray(serverState.airports)) setAirports(resolvedAirports);
+    const resolvedAirports = (
+      Array.isArray(serverState.airports)
+        ? serverSchemaVer < 6 && hasLegacyAirports
+          ? INITIAL_AIRPORTS
+          : serverState.airports
+        : INITIAL_AIRPORTS
+    ).map(sanitizeAirport);
+    if (Array.isArray(serverState.airports) || needsSchemaUpgrade) setAirports(resolvedAirports);
 
     const resolvedAircrafts = Array.isArray(serverState.aircrafts)
-      ? hasLegacyFleet
+      ? serverSchemaVer < 6 && hasLegacyFleet
         ? INITIAL_AIRCRAFTS
         : serverState.aircrafts
       : INITIAL_AIRCRAFTS;

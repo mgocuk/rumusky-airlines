@@ -221,7 +221,7 @@ Türkiye'den: 0850 800 78 69 (7/24 Ücretsiz Destek)
 Yurt Dışından: +90 212 900 78 69
 
 Havalimanı Bilet Satış Ofisleri:
-• Almatı Uluslararası Havalimanı (ALA) — Ana Hub Terminali
+• Almatı Uluslararası Havalimanı (ALA) — Uluslararası Terminal
 • Sabiha Gökçen Havalimanı (SAW) — Dış Hatlar Terminali Kontuar B-12`,
     contentEn: `Reach out to Alpha Airline anytime through our dedicated 24/7 channels:
 
@@ -235,7 +235,7 @@ Domestic (TR): 0850 800 78 69 (Toll-Free 24/7)
 International: +90 212 900 78 69
 
 Airport Ticket Desks:
-• Almaty International Airport (ALA) — Main Hub Terminal
+• Almaty International Airport (ALA) — International Terminal
 • Sabiha Gokcen Airport (SAW) — International Terminal Counter B-12`,
     contactEmail: 'iletisim@alphaairline.com',
     contactPhone: '+90 (850) 800 78 69',

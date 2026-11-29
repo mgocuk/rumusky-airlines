@@ -6,12 +6,12 @@ export const INITIAL_AIRPORTS: Airport[] = [
     iataCode: 'ALA',
     icaoCode: 'UAAA',
     name: 'Almatı Uluslararası Havalimanı',
-    city: 'Almatı (Ana Hub)',
-    cityEn: 'Almaty (Main Hub)',
+    city: 'Almatı',
+    cityEn: 'Almaty',
     country: 'Kazakistan',
     countryEn: 'Kazakhstan',
     timezone: 'Asia/Almaty',
-    terminalInfo: 'Uluslararası Ana Hub Terminali',
+    terminalInfo: 'Uluslararası Terminal',
     isActive: true
   },
   {

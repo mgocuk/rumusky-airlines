@@ -37,9 +37,10 @@ export function isChildPassenger(passenger?: Partial<Passenger> | null): boolean
 }
 
 export function formatTicketDisplayFields(booking: Booking, flight: Flight, ticket: Ticket) {
-  const originCity = (flight.originAirport?.city || '').toLocaleUpperCase('tr-TR');
+  const stripHubLabel = (val?: string) => (val || '').replace(/\s*\((?:Ana Hub|Main Hub)\)/gi, '').trim();
+  const originCity = stripHubLabel(flight.originAirport?.city).toLocaleUpperCase('tr-TR');
   const originCode = (flight.originAirport?.iataCode || 'IST').toUpperCase();
-  const destCity = (flight.destinationAirport?.city || '').toLocaleUpperCase('tr-TR');
+  const destCity = stripHubLabel(flight.destinationAirport?.city).toLocaleUpperCase('tr-TR');
   const destCode = (flight.destinationAirport?.iataCode || 'LHR').toUpperCase();
 
   const depTime = flight.departureTime?.includes('T')
